@@ -116,6 +116,8 @@
   // 3. FRACTAL GEOMETRY
   // ============================================================
   function kochPoints(level) {
+    // Standard Koch curve in math coords (y up): each segment is replaced by
+    // four segments with an outward 60° bump.
     let pts = [[0, 0], [1, 0]];
     for (let it = 0; it < level; it++) {
       const out = [pts[0]];
@@ -124,7 +126,7 @@
         const ax = x0 + (x1 - x0) / 3, ay = y0 + (y1 - y0) / 3;
         const bx = x0 + 2 * (x1 - x0) / 3, by = y0 + 2 * (y1 - y0) / 3;
         const vx = bx - ax, vy = by - ay;
-        const ca = Math.cos(-Math.PI / 3), sa = Math.sin(-Math.PI / 3);
+        const ca = Math.cos(Math.PI / 3), sa = Math.sin(Math.PI / 3);
         const px = ax + vx * ca - vy * sa;
         const py = ay + vx * sa + vy * ca;
         out.push([ax, ay], [px, py], [bx, by]);
@@ -133,6 +135,23 @@
       pts = out;
     }
     return pts;
+  }
+
+  // Fit a point set into a canvas by its bounding box, preserving aspect and
+  // centring both axes. Flips y so math-up becomes screen-up.
+  function fitPoints(pts, w, h, padX = 26, padY = 22) {
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (const [x, y] of pts) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+    }
+    const dw = Math.max(maxX - minX, 1e-9), dh = Math.max(maxY - minY, 1e-9);
+    const s = Math.min((w - padX * 2) / dw, (h - padY * 2) / dh);
+    const ox = (w - dw * s) / 2, oy = (h - dh * s) / 2;
+    return {
+      scale: s,
+      xf: (x, y) => [ox + (x - minX) * s, oy + (maxY - y) * s],
+    };
   }
 
   // Koch snowflake = three Koch curves around an equilateral triangle
@@ -161,107 +180,106 @@
   function drawKochCard(canvas, level) {
     const c = ctx2d(canvas); if (!c) return;
     const { ctx, w, h } = c;
-    const pad = 26;
     const pts = kochPoints(level);
-    const scale = Math.min((w - pad * 2) / 1.0, (h - pad * 2) / (h / w));
-    const yBase = h * 0.62;
-    const xf = (x, y) => [pad + x * (w - pad * 2), yBase - y * (w - pad * 2) * 0.9];
-    // faint baseline
-    ctx.strokeStyle = "rgba(124,164,214,0.18)";
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(pad, yBase); ctx.lineTo(w - pad, yBase); ctx.stroke();
-    glowPath(ctx, pts, xf, C.ice, 1.6, 0.14);
-    // endpoints
-    for (const t of [0, 1]) {
-      const p = xf(t, 0);
-      ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, Math.PI * 2);
+    const { xf } = fitPoints(pts, w, h, 30, 26);
+    glowPath(ctx, pts, xf, C.ice, 1.7, 0.15);
+    for (const p of [pts[0], pts[pts.length - 1]]) {
+      const q = xf(p[0], p[1]);
+      ctx.beginPath(); ctx.arc(q[0], q[1], 3.2, 0, Math.PI * 2);
       ctx.fillStyle = C.coral; ctx.fill();
     }
   }
 
-  function sierpinskiTri(ctx, x, y, size, depth, color, alpha = 1) {
+  function midPoint(a, b) { return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
+
+  function triPath(ctx, A, B, C) {
+    ctx.beginPath();
+    ctx.moveTo(A[0], A[1]);
+    ctx.lineTo(B[0], B[1]);
+    ctx.lineTo(C[0], C[1]);
+    ctx.closePath();
+  }
+
+  // Equilateral triangle centred by its bounding box; returns corner and
+  // edge-midpoint vertices for the three half-size copies.
+  function sierpinskiVertices(w, h, frac = 0.80) {
+    const side = Math.min(w * frac, h * frac * 2 / Math.sqrt(3));
+    const H = side * Math.sqrt(3) / 2;
+    const cx = w / 2, cy = h / 2;
+    return {
+      side,
+      A: [cx, cy - H / 2],
+      B: [cx - side / 2, cy + H / 2],
+      C: [cx + side / 2, cy + H / 2],
+      AB: [cx - side / 4, cy],
+      AC: [cx + side / 4, cy],
+      BC: [cx, cy + H / 2],
+    };
+  }
+
+  function sierpinskiRec(ctx, A, B, C, depth, fill, stroke) {
     if (depth <= 0) {
-      const h = size * Math.sqrt(3) / 2;
-      ctx.beginPath();
-      ctx.moveTo(x, y - size * 0.57735);
-      ctx.lineTo(x - size / 2, y + h - size * 0.57735);
-      ctx.lineTo(x + size / 2, y + h - size * 0.57735);
-      ctx.closePath();
-      ctx.fillStyle = color.replace("ALPHA", alpha);
-      ctx.fill();
-      ctx.strokeStyle = "rgba(232,240,249,0.16)";
+      triPath(ctx, A, B, C);
+      if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+      ctx.strokeStyle = stroke || "rgba(232,240,249,0.14)";
       ctx.lineWidth = 0.7;
       ctx.stroke();
       return;
     }
-    const half = size / 2;
-    const h = size * Math.sqrt(3) / 2;
-    sierpinskiTri(ctx, x, y, half, depth - 1, color, alpha);
-    sierpinskiTri(ctx, x - size / 4, y + h / 2, half, depth - 1, color, alpha);
-    sierpinskiTri(ctx, x + size / 4, y + h / 2, half, depth - 1, color, alpha);
+    const AB = midPoint(A, B), AC = midPoint(A, C), BC = midPoint(B, C);
+    sierpinskiRec(ctx, A, AB, AC, depth - 1, fill, stroke);
+    sierpinskiRec(ctx, AB, B, BC, depth - 1, fill, stroke);
+    sierpinskiRec(ctx, AC, BC, C, depth - 1, fill, stroke);
   }
 
   function drawSierpCard(canvas, depth) {
     const c = ctx2d(canvas); if (!c) return;
-    const { ctx, w, h } = c;
-    const size = Math.min(w * 0.80, h * 0.95);
-    const x = w / 2, y = (h - size * 0.866) / 2 + size * 0.02;
-    sierpinskiTri(ctx, x, y + size * 0.57735, size, depth, "rgba(143,208,255,ALPHA)", 0.16);
+    const V = sierpinskiVertices(c.w, c.h, 0.80);
+    sierpinskiRec(c.ctx, V.A, V.B, V.C, depth,
+      "rgba(143,208,255,0.15)", "rgba(232,240,249,0.14)");
   }
 
-  function drawSierpDecomp(canvas) {
+  // Three 1/2-size corner copies; the central inverted triangle is the hole.
+  function drawSierpCopies(canvas) {
     const c = ctx2d(canvas); if (!c) return;
-    const { ctx, w, h } = c;
-    const size = Math.min(w * 0.72, h * 0.95);
-    const x = w / 2, y = (h - size * 0.866) / 2 + size * 0.03;
-    // big outline
-    const hgt = size * Math.sqrt(3) / 2;
+    const { ctx } = c;
+    const V = sierpinskiVertices(c.w, c.h, 0.80);
+    const { A, B, C, AB, AC, BC } = V;
+    triPath(ctx, A, B, C);
     ctx.strokeStyle = "rgba(143,208,255,0.45)";
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - size / 2, y + hgt);
-    ctx.lineTo(x + size / 2, y + hgt);
-    ctx.closePath(); ctx.stroke();
-    // three half copies, tinted
-    const half = size / 2;
-    const cols = ["#8fd0ff", "#e8c07a", "#e0664c"];
-    const centers = [
-      [x, y + size * 0.57735 / 2 - half * 0.57735],
-      [x - size / 4, y + hgt / 2 + (half * Math.sqrt(3) / 2) / 2],
-      [x + size / 4, y + hgt / 2 + (half * Math.sqrt(3) / 2) / 2],
+    ctx.lineWidth = 1.2; ctx.stroke();
+    triPath(ctx, AB, AC, BC);
+    ctx.strokeStyle = "rgba(124,164,214,0.22)";
+    ctx.setLineDash([4, 4]); ctx.stroke(); ctx.setLineDash([]);
+    const copies = [
+      [[A, AB, AC], "#8fd0ff"],
+      [[AB, B, BC], "#e8c07a"],
+      [[AC, BC, C], "#e0664c"],
     ];
-    // draw the three half-size triangles explicitly (filled)
-    const tri = (cx, cy, s, col) => {
-      const hh = s * Math.sqrt(3) / 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - s * 0.57735);
-      ctx.lineTo(cx - s / 2, cy + hh - s * 0.57735);
-      ctx.lineTo(cx + s / 2, cy + hh - s * 0.57735);
-      ctx.closePath();
-      ctx.fillStyle = col + "22"; ctx.fill();
-      ctx.strokeStyle = col; ctx.lineWidth = 1.1; ctx.stroke();
-    };
-    tri(centers[0][0], centers[0][1], half, cols[0]);
-    tri(centers[1][0], centers[1][1], half, cols[1]);
-    tri(centers[2][0], centers[2][1], half, cols[2]);
+    for (const [tri, col] of copies) {
+      triPath(ctx, tri[0], tri[1], tri[2]);
+      ctx.fillStyle = col + "33"; ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke();
+      sierpinskiRec(ctx, tri[0], tri[1], tri[2], 2, null, col + "55");
+    }
   }
+
+  function drawSierpDecomp(canvas) { drawSierpCopies(canvas); }
 
   function drawKochDecomp(canvas) {
     const c = ctx2d(canvas); if (!c) return;
     const { ctx, w, h } = c;
-    const pad = 28, yBase = h * 0.6;
-    const pts = kochPoints(1); // 4 segments
+    const pts = kochPoints(1); // exactly 4 segments, each a 1/3 copy
+    const { xf } = fitPoints(pts, w, h, 34, 30);
     const cols = ["#8fd0ff", "#e8c07a", "#e0664c", "#9fb0c4"];
     for (let i = 0; i < pts.length - 1; i++) {
-      const seg = [pts[i], pts[i + 1]];
-      const xf = (x, y) => [pad + x * (w - pad * 2), yBase - y * (w - pad * 2) * 0.9];
-      pathFrom(ctx, seg, xf);
-      ctx.strokeStyle = cols[i]; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.stroke();
+      pathFrom(ctx, [pts[i], pts[i + 1]], xf);
+      ctx.strokeStyle = cols[i];
+      ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+      ctx.stroke();
     }
-    // full curve faint
-    pathFrom(ctx, pts, (x, y) => [pad + x * (w - pad * 2), yBase - y * (w - pad * 2) * 0.9]);
-    ctx.strokeStyle = "rgba(232,240,249,0.18)"; ctx.lineWidth = 1; ctx.stroke();
+    pathFrom(ctx, pts, xf);
+    ctx.strokeStyle = "rgba(232,240,249,0.14)"; ctx.lineWidth = 1; ctx.stroke();
   }
 
   function pythagorasSquares(depth, angleDeg) {
@@ -409,33 +427,7 @@
     ctx.fillStyle = C.muted; ctx.fillText("8 块 · 每块 1/8", w / 2, cy + s + 34);
   }
 
-  function drawSierpMassCard(canvas) {
-    const c = ctx2d(canvas); if (!c) return;
-    const { ctx, w, h } = c;
-    const size = Math.min(w * 0.7, h * 0.86);
-    const x = w / 2, y = (h - size * 0.866) / 2 + size * 0.02;
-    const half = size / 2;
-    const hgt = size * Math.sqrt(3) / 2;
-    const cols = ["#8fd0ff", "#e8c07a", "#e0664c"];
-    const centers = [
-      [x, y + size * 0.57735 / 2 - half * 0.57735],
-      [x - size / 4, y + hgt / 2 + (half * Math.sqrt(3) / 2) / 2],
-      [x + size / 4, y + hgt / 2 + (half * Math.sqrt(3) / 2) / 2],
-    ];
-    for (let i = 0; i < 3; i++) {
-      const [cx, cy] = centers[i];
-      const hh = half * Math.sqrt(3) / 2;
-      ctx.beginPath();
-      ctx.moveTo(cx, cy - half * 0.57735);
-      ctx.lineTo(cx - half / 2, cy + hh - half * 0.57735);
-      ctx.lineTo(cx + half / 2, cy + hh - half * 0.57735);
-      ctx.closePath();
-      ctx.fillStyle = cols[i] + "33"; ctx.fill();
-      ctx.strokeStyle = cols[i]; ctx.lineWidth = 1.2; ctx.stroke();
-    }
-    ctx.font = `15px ${FONT_MONO}`; ctx.textAlign = "center";
-    ctx.fillStyle = C.muted; ctx.fillText("3 个 · 每个 1/3 质量", w / 2, h - 14);
-  }
+  function drawSierpMassCard(canvas) { drawSierpCopies(canvas); }
 
   function drawDerive() {
     drawLineCard(document.getElementById("dLine"));

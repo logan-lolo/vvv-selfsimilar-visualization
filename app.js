@@ -18,6 +18,7 @@
     L3: { meta: `data/meta.json?v=${V}`, bin: `data/L3_l5_cells.bin?v=${V}` },
   };
   const params = new URLSearchParams(location.search);
+  const SHOT_MODE = params.get("shot") === "1";
   let currentLevel = params.get("level") === "L2" ? "L2" : "L3";
   const levelCache = new Map();
 
@@ -1529,15 +1530,19 @@
   const scaleBarEl = $("scalebarbar");
 
   function animate() {
-    // Pause the WebGL loop while the intro deck is on screen: it saves CPU and
-    // avoids rendering a hidden scene behind the fixed-stage presentation.
     const intro = document.getElementById("introDeck");
-    if (intro && !intro.classList.contains("dismissed")) {
+    const introActive = !!(intro && !intro.classList.contains("dismissed"));
+    // Static screenshot mode pauses entirely so headless virtual time can settle.
+    if (introActive && SHOT_MODE) {
       window.addEventListener("vvv-intro-dismissed",
         () => requestAnimationFrame(animate), { once: true });
       return;
     }
+    // Keep the loop alive and simply skip expensive rendering while the intro
+    // deck is on screen. This self-heals: dismissing the deck resumes drawing on
+    // the very next frame, with no event-ordering race.
     requestAnimationFrame(animate);
+    if (introActive) return;
     if (!scene || !camera) return;
     controls.update();
     if (volOn && volMat) {
