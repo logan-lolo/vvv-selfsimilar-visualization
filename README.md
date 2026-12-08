@@ -111,6 +111,26 @@ python export_l2_web.py
   冰蓝强调色、等宽仪器读数、细线面板、角落刻度
 - three.js r147 UMD 已放在 `vendor/`，离线可用
 
+## 组会 intro deck（2026-12）
+
+根路径打开默认显示 10 页全屏 intro（固定 1920×1080 舞台，整页缩放），
+内容按 3Blue1Brown《分形并不一定自相似》整理：经典分形 → 维数推导 →
+海岸线盒计数 → 统计自相似 → 多重分形过渡 → 进入 L2/L3。
+
+- **导航**：←/→、空格、PageUp/PageDown、滚轮、触屏滑动；底部圆点跳页
+- **进入可视化**：最后一页按钮 / Esc / 右上“跳过介绍”
+- **URL 参数**：
+  - `?intro=0` 直接进入 L2/L3（适合收藏为日常视图）
+  - `?intro=1` 强制显示 intro
+  - `?slide=N` 从第 N 页开始（1–10）
+  - `?shot=1` 静态截图模式（立即显示所有元素、停掉 intro 动画）
+- **文件**：`intro.css`、`intro.js`、`data/uk_coastline.{json,js}`
+- **海岸线数据**：Natural Earth 10m coastline，大不列颠主岛（3707 点，
+  equirectangular 投影归一化）；盒计数 `k = 3…8` 拟合斜率 **d = 1.217**
+- intro 显示时 **暂停 Three.js 渲染循环**（`app.js animate()` 检查
+  `#introDeck` 状态），进入 3D 后自动恢复；页头 `← 介绍` 可随时返回
+- 无外部字体/依赖，离线与 GitHub Pages 均可用
+
 ## 后续可加
 
 - 多尺度（ℓ = 6…15⟨ℓ⟩）切换

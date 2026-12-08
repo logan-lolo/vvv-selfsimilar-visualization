@@ -1529,6 +1529,14 @@
   const scaleBarEl = $("scalebarbar");
 
   function animate() {
+    // Pause the WebGL loop while the intro deck is on screen: it saves CPU and
+    // avoids rendering a hidden scene behind the fixed-stage presentation.
+    const intro = document.getElementById("introDeck");
+    if (intro && !intro.classList.contains("dismissed")) {
+      window.addEventListener("vvv-intro-dismissed",
+        () => requestAnimationFrame(animate), { once: true });
+      return;
+    }
     requestAnimationFrame(animate);
     if (!scene || !camera) return;
     controls.update();

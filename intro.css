@@ -1,0 +1,1033 @@
+/* ============================================================================
+   VVV intro deck — full-screen 16:9 presentation overlay
+   Design system follows the existing observatory UI (style.css):
+   near-black, ice-blue, coral, mono instrument labels, hairline panels.
+   Fixed-stage rules follow frontend-slides: 1920x1080 authored canvas,
+   scaled as a whole, no per-device reflow.
+   ========================================================================== */
+
+/* ============================================================
+   1. FIXED 16:9 STAGE (mandatory base, adapted)
+   ============================================================ */
+.deck-viewport {
+  --bg: #05070d;
+  --bg-2: #070b13;
+  --panel: rgba(11, 17, 27, 0.78);
+  --ink: #e8f0f9;
+  --ink-dim: #c9d5e4;
+  --muted: #8593a7;
+  --faint: #4e5c72;
+  --line: rgba(124, 164, 214, 0.16);
+  --line-strong: rgba(124, 164, 214, 0.30);
+  --ice: #8fd0ff;
+  --ice-dim: #5e87ad;
+  --coral: #e0664c;
+  --gold: #e8c07a;
+  --serif: Georgia, "Times New Roman", "Microsoft YaHei", serif;
+  --sans: "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Consolas", "Cambria Math", "SFMono-Regular", monospace;
+  --slide-bg: #05070d;
+
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow: hidden;
+  background:
+    radial-gradient(1400px 900px at 12% -10%, rgba(64, 118, 180, 0.14), transparent 60%),
+    radial-gradient(1200px 900px at 108% 110%, rgba(46, 82, 132, 0.10), transparent 55%),
+    var(--bg);
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.55s ease, visibility 0.55s ease;
+}
+
+.deck-viewport.dismissed {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.deck-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: transparent;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  display: block;
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(124, 164, 214, 0.030) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 164, 214, 0.030) 1px, transparent 1px),
+    radial-gradient(1100px 720px at 14% -12%, rgba(64, 118, 180, 0.10), transparent 60%),
+    radial-gradient(900px 700px at 104% 112%, rgba(46, 82, 132, 0.08), transparent 55%),
+    var(--slide-bg);
+  background-size: 96px 96px, 96px 96px, auto, auto, auto;
+  transition: opacity 0.5s ease, transform 0.5s var(--ease, cubic-bezier(0.16, 1, 0.3, 1));
+  transform: translateY(14px);
+}
+
+.slide.active,
+.slide.visible {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  z-index: 1;
+  transform: translateY(0);
+}
+
+/* canvas / svg must not be globally constrained inside the stage */
+.deck-stage img,
+.deck-stage video,
+.deck-stage canvas,
+.deck-stage svg {
+  max-width: none;
+  max-height: none;
+}
+
+/* ============================================================
+   2. SHARED SLIDE CHROME
+   ============================================================ */
+.slide-pad {
+  position: absolute;
+  inset: 0;
+  padding: 78px 108px 92px;
+}
+
+.slide-head {
+  position: absolute;
+  top: 46px;
+  left: 108px;
+  right: 108px;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  pointer-events: none;
+}
+
+.deck-kicker,
+.slide-head .kicker {
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.30em;
+  text-transform: uppercase;
+  color: var(--ice-dim);
+}
+
+.slide-head .pageno {
+  display: none; /* fixed skip button occupies this corner; footer keeps the count */
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.18em;
+  color: var(--faint);
+}
+
+.slide-body {
+  position: absolute;
+  top: 128px;
+  left: 108px;
+  right: 108px;
+  bottom: 92px;
+}
+
+.slide-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 82px;
+  line-height: 1.06;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+
+.slide-title em {
+  font-style: italic;
+  color: var(--ice);
+}
+
+.slide-lead {
+  margin: 30px 0 0;
+  max-width: 760px;
+  font-family: var(--sans);
+  font-size: 27px;
+  line-height: 1.62;
+  color: var(--ink-dim);
+}
+
+.slide-lead strong { color: var(--ink); font-weight: 600; }
+.slide-lead .hl { color: var(--coral); }
+
+.deck-quote {
+  margin: 40px 0 0;
+  padding: 6px 0 6px 30px;
+  border-left: 2px solid var(--coral);
+  max-width: 780px;
+  font-family: var(--sans);
+  font-size: 24px;
+  line-height: 1.65;
+  color: var(--ink-dim);
+}
+
+.deck-quote cite {
+  display: block;
+  margin-top: 12px;
+  font-family: var(--mono);
+  font-style: normal;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+
+.slide-foot {
+  position: absolute;
+  left: 108px;
+  right: 108px;
+  bottom: 34px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.05em;
+  color: var(--faint);
+  pointer-events: none;
+}
+
+.slide-foot .accent { color: var(--ice-dim); }
+
+/* instrument panels */
+.panel {
+  background: linear-gradient(180deg, rgba(13, 20, 31, 0.80), rgba(9, 13, 21, 0.70));
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px rgba(124, 164, 214, 0.03), 0 18px 44px rgba(0, 0, 0, 0.35);
+}
+
+.formula {
+  display: inline-block;
+  font-family: var(--mono);
+  font-size: 30px;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+  background: rgba(143, 208, 255, 0.055);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 20px 28px;
+}
+
+.formula .coral { color: var(--coral); }
+.formula .ice { color: var(--ice); }
+.formula .gold { color: var(--gold); }
+.formula small {
+  display: block;
+  margin-top: 8px;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* ============================================================
+   3. REVEAL ANIMATION
+   ============================================================ */
+.reveal {
+  opacity: 0;
+  transform: translateY(26px);
+  transition: opacity 0.65s var(--ease, cubic-bezier(0.16, 1, 0.3, 1)),
+              transform 0.65s var(--ease, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.slide.visible .reveal { opacity: 1; transform: translateY(0); }
+.reveal.d1 { transition-delay: 0.06s; }
+.reveal.d2 { transition-delay: 0.14s; }
+.reveal.d3 { transition-delay: 0.22s; }
+.reveal.d4 { transition-delay: 0.30s; }
+.reveal.d5 { transition-delay: 0.38s; }
+.reveal.d6 { transition-delay: 0.46s; }
+
+/* ============================================================
+   4. COVER
+   ============================================================ */
+.slide-cover { background: #05070d; }
+.cover-canvas {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  display: block;
+}
+.cover-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(900px 600px at 30% 50%, transparent 30%, rgba(5, 7, 13, 0.55) 100%),
+    linear-gradient(90deg, rgba(5, 7, 13, 0.86) 0%, rgba(5, 7, 13, 0.45) 48%, transparent 100%);
+  pointer-events: none;
+}
+.cover-content {
+  position: absolute;
+  left: 140px;
+  top: 292px;
+  width: 1140px;
+}
+.cover-content .deck-kicker {
+  font-size: 16px;
+  letter-spacing: 0.34em;
+  color: var(--ice-dim);
+  margin-bottom: 34px;
+}
+.cover-content h1 {
+  margin: 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 126px;
+  line-height: 0.98;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: visible;
+  text-overflow: clip;
+  text-shadow: 0 0 60px rgba(143, 208, 255, 0.12);
+}
+.cover-content h1 span { color: var(--ice); }
+.cover-sub {
+  margin: 34px 0 0;
+  font-family: var(--sans);
+  font-size: 33px;
+  letter-spacing: 0.02em;
+  color: var(--ink-dim);
+}
+.cover-rule {
+  width: 180px;
+  height: 1px;
+  margin: 42px 0 24px;
+  background: linear-gradient(90deg, var(--coral), rgba(224, 102, 76, 0));
+}
+.cover-meta {
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.10em;
+  color: var(--muted);
+  line-height: 1.9;
+}
+.cover-start {
+  position: absolute;
+  left: 140px;
+  bottom: 126px;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 40px;
+  background: rgba(143, 208, 255, 0.06);
+  color: var(--ice);
+  font-family: var(--mono);
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  padding: 16px 30px;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.cover-start:hover { background: rgba(143, 208, 255, 0.12); border-color: var(--ice-dim); transform: translateY(-1px); }
+.cover-start .arrow { font-size: 20px; }
+
+/* ============================================================
+   5. GALLERY
+   ============================================================ */
+.gallery-body {
+  display: grid;
+  grid-template-columns: 620px 1fr;
+  gap: 64px;
+}
+.gallery-body .slide-title { font-size: 72px; }
+.gallery-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 18px;
+}
+.fcard {
+  margin: 0;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(13, 20, 31, 0.70), rgba(8, 12, 19, 0.55));
+  overflow: hidden;
+}
+.fcard canvas {
+  display: block;
+  width: 100%;
+  height: 236px;
+  flex: 1;
+  min-height: 0;
+}
+.fcard figcaption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px 13px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.fcard figcaption b {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.02em;
+  color: var(--ink-dim);
+}
+.fcard.formula-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.fcard.formula-card .formula {
+  font-size: 26px;
+  padding: 18px 22px;
+  text-align: center;
+}
+
+.gallery-control {
+  margin-top: 34px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(11, 17, 27, 0.55);
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.gallery-control input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(94, 135, 173, 0.7), rgba(143, 208, 255, 0.7));
+  border-radius: 1px;
+  outline: none;
+  cursor: pointer;
+}
+.gallery-control input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg-2);
+  border: 2px solid var(--ice);
+  cursor: grab;
+}
+.gallery-control .val {
+  min-width: 26px;
+  text-align: right;
+  font-size: 20px;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================
+   6. SCALING / DECOMPOSITION
+   ============================================================ */
+.scale-body {
+  display: grid;
+  grid-template-columns: 900px 1fr;
+  gap: 70px;
+}
+.scale-figs {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  justify-content: center;
+}
+.scale-figs figure {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr 310px;
+  gap: 22px;
+  align-items: center;
+  padding: 20px;
+}
+.scale-figs canvas {
+  width: 100%;
+  height: 270px;
+  display: block;
+}
+.scale-figs .cap {
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  line-height: 1.8;
+  color: var(--muted);
+}
+.scale-figs .cap b {
+  display: block;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 26px;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.scale-figs .cap .num { color: var(--coral); }
+
+.scale-right {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.scale-right .big-line {
+  font-family: var(--serif);
+  font-size: 46px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.scale-right .big-line em { color: var(--ice); font-style: italic; }
+.scale-right .formula { margin-top: 34px; }
+
+/* ============================================================
+   7. DERIVATION ROW
+   ============================================================ */
+.derive-body { display: flex; flex-direction: column; }
+.derive-title { font-size: 60px; }
+.derive-row {
+  margin-top: 40px;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 18px;
+}
+.dcard {
+  position: relative;
+  padding: 18px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 480px;
+}
+.dcard canvas {
+  width: 100%;
+  height: 300px;
+  display: block;
+}
+.dcard .dhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.10em;
+  color: var(--muted);
+}
+.dcard .dhead b {
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink);
+}
+.dcard .dhead .dval { color: var(--coral); font-size: 17px; }
+.dcard .dnote {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.7;
+  letter-spacing: 0.03em;
+  color: var(--faint);
+}
+.dcard .dnote .hl { color: var(--ice); }
+.derive-formula {
+  margin-top: 34px;
+  display: flex;
+  align-items: center;
+  gap: 36px;
+}
+.derive-formula .formula { font-size: 32px; }
+.derive-formula .hint {
+  font-family: var(--sans);
+  font-size: 21px;
+  line-height: 1.6;
+  color: var(--muted);
+  max-width: 720px;
+}
+
+/* ============================================================
+   8. SPECTRUM NUMBER LINE
+   ============================================================ */
+.spectrum-body { display: flex; flex-direction: column; }
+.spectrum-line {
+  position: relative;
+  margin-top: 34px;
+  height: 170px;
+  border-top: 1px solid var(--line-strong);
+  border-bottom: 1px solid var(--line);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 11.9%, rgba(124, 164, 214, 0.16) 11.9% 12%, transparent 12% 100%);
+}
+.spectrum-line .axis-label {
+  position: absolute;
+  bottom: 12px;
+  transform: translateX(-50%);
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  color: var(--faint);
+  white-space: nowrap;
+}
+.spectrum-line .tick {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 12px;
+  background: var(--line-strong);
+}
+.marker {
+  position: absolute;
+  top: 18px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.marker .dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ice);
+  box-shadow: 0 0 14px rgba(143, 208, 255, 0.65);
+}
+.marker .mv {
+  font-size: 19px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.marker.coral .dot { background: var(--coral); box-shadow: 0 0 14px rgba(224, 102, 76, 0.6); }
+.marker.coral .mv { color: var(--coral); }
+.marker.gold .dot { background: var(--gold); box-shadow: 0 0 14px rgba(232, 192, 122, 0.5); }
+.marker.gold .mv { color: var(--gold); }
+.marker .stem {
+  position: absolute;
+  top: 9px;
+  width: 1px;
+  height: 26px;
+  background: var(--line-strong);
+}
+
+.rough-row {
+  margin-top: 30px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.rough-card { padding: 14px 16px 12px; }
+.rough-card canvas { width: 100%; height: 210px; display: block; }
+.rough-card .rcap {
+  margin-top: 8px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.rough-card .rcap b { color: var(--ink-dim); font-weight: 400; }
+
+/* ============================================================
+   9. COASTLINE
+   ============================================================ */
+.coast-body {
+  display: grid;
+  grid-template-columns: 1fr 560px;
+  gap: 26px;
+}
+.coast-left {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.coast-canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 14px;
+}
+#coastCanvas { width: 100%; height: 100%; display: block; }
+.coast-slider {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 18px;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+}
+.coast-slider input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(94, 135, 173, 0.7), rgba(143, 208, 255, 0.7));
+  border-radius: 1px;
+  outline: none;
+  cursor: pointer;
+}
+.coast-slider input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--bg-2);
+  border: 2px solid var(--ice);
+}
+.coast-slider .readout {
+  display: flex;
+  gap: 18px;
+  margin-left: auto;
+  color: var(--ice);
+  font-size: 15px;
+}
+.coast-slider .readout span { white-space: nowrap; }
+.coast-slider .readout b { color: var(--ink); font-weight: 500; }
+.coast-right { display: flex; flex-direction: column; gap: 16px; }
+.coast-chart-card { padding: 14px 16px 10px; }
+#coastLogCanvas { width: 100%; height: 330px; display: block; }
+.coast-fit {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 8px 4px 12px;
+  border-top: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+.coast-fit .dval { font-size: 34px; color: var(--coral); letter-spacing: 0.01em; }
+.coast-note {
+  font-family: var(--sans);
+  font-size: 19px;
+  line-height: 1.65;
+  color: var(--muted);
+  padding: 4px 6px;
+}
+.coast-note b { color: var(--ink-dim); font-weight: 500; }
+.coast-quote {
+  margin: 0;
+  padding: 6px 0 6px 20px;
+  border-left: 2px solid var(--coral);
+  font-size: 18px;
+  line-height: 1.6;
+  color: var(--ink-dim);
+}
+
+/* ============================================================
+   10. STATISTICAL SELF-SIMILARITY
+   ============================================================ */
+.zoom-body { display: flex; flex-direction: column; }
+.zoom-row {
+  margin-top: 34px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+.zoom-card { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.zoom-card canvas { width: 100%; height: 360px; display: block; }
+.zoom-card .zcap {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+.zoom-card .zcap b {
+  font-family: var(--serif);
+  font-size: 26px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.zoom-notes {
+  margin-top: 26px;
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 44px;
+  align-items: start;
+}
+.zoom-notes .slide-lead { margin: 0; font-size: 23px; max-width: none; }
+.zoom-stats {
+  display: flex;
+  gap: 38px;
+  justify-content: flex-end;
+}
+.zstat { text-align: right; }
+.zstat .zv { font-family: var(--mono); font-size: 38px; color: var(--gold); }
+.zstat .zk { font-family: var(--mono); font-size: 13px; letter-spacing: 0.10em; color: var(--faint); }
+
+/* ============================================================
+   11. DEFINITION
+   ============================================================ */
+.def-body { display: grid; grid-template-columns: 1fr 720px; gap: 54px; }
+.def-body > div:first-child {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.def-body .slide-lead { max-width: none; }
+.def-points { margin-top: 30px; display: flex; flex-direction: column; gap: 18px; }
+.def-point {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.def-point .idx {
+  font-family: var(--mono);
+  font-size: 14px;
+  color: var(--ice-dim);
+  letter-spacing: 0.08em;
+  padding-top: 4px;
+}
+.def-point .txt {
+  font-size: 22px;
+  line-height: 1.6;
+  color: var(--ink-dim);
+}
+.def-point .txt b { color: var(--ink); font-weight: 500; }
+.def-point .txt code {
+  font-family: var(--mono);
+  font-size: 18px;
+  color: var(--ice);
+  background: rgba(143, 208, 255, 0.06);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+.coil-card { padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+#coilCanvas { width: 100%; height: 480px; display: block; }
+.coil-card .ccap {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+/* ============================================================
+   12. MULTIFRACTAL BRIDGE
+   ============================================================ */
+.mf-body { display: grid; grid-template-columns: 1fr 760px; gap: 54px; }
+.mf-formulas { margin-top: 28px; display: flex; flex-direction: column; gap: 14px; }
+.mf-formulas .formula { font-size: 25px; padding: 14px 22px; }
+.mf-chart-card { padding: 18px; }
+#mfCanvas { width: 100%; height: 460px; display: block; }
+.mf-note {
+  margin-top: 16px;
+  font-family: var(--sans);
+  font-size: 21px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+.mf-note b { color: var(--ink-dim); font-weight: 500; }
+
+/* ============================================================
+   13. CTA
+   ============================================================ */
+.slide-cta .slide-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.cta-kicker {
+  font-family: var(--mono);
+  font-size: 15px;
+  letter-spacing: 0.30em;
+  color: var(--ice-dim);
+}
+.cta-title {
+  margin: 26px 0 0;
+  font-family: var(--serif);
+  font-weight: 500;
+  font-size: 104px;
+  line-height: 1.05;
+  color: var(--ink);
+}
+.cta-title em { font-style: italic; color: var(--ice); }
+.cta-sub {
+  margin: 26px 0 0;
+  font-size: 26px;
+  line-height: 1.7;
+  color: var(--ink-dim);
+  max-width: 1080px;
+}
+.cta-stats {
+  margin-top: 40px;
+  display: flex;
+  gap: 54px;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+.cta-stats div { text-align: center; }
+.cta-stats .v { display: block; font-size: 34px; color: var(--gold); margin-bottom: 6px; }
+.cta-stats .k { font-size: 13px; letter-spacing: 0.12em; color: var(--faint); }
+.cta-button {
+  margin-top: 52px;
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  border: 1px solid var(--ice-dim);
+  border-radius: 48px;
+  background: rgba(143, 208, 255, 0.08);
+  color: var(--ice);
+  font-family: var(--mono);
+  font-size: 20px;
+  letter-spacing: 0.12em;
+  padding: 22px 44px;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
+}
+.cta-button:hover {
+  background: rgba(143, 208, 255, 0.16);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 40px rgba(143, 208, 255, 0.15);
+}
+.cta-hint {
+  margin-top: 20px;
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--faint);
+}
+
+/* ============================================================
+   14. DECK CONTROLS (outside the stage)
+   ============================================================ */
+.deck-controls {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 9px 14px;
+  border: 1px solid rgba(124, 164, 214, 0.20);
+  border-radius: 40px;
+  background: rgba(6, 9, 15, 0.72);
+  backdrop-filter: blur(10px);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  transition: opacity 0.3s ease, visibility 0.3s ease;
+}
+.deck-viewport.dismissed .deck-controls { opacity: 0; visibility: hidden; }
+.deck-controls button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 15px;
+  cursor: pointer;
+  padding: 3px 6px;
+  border-radius: 4px;
+}
+.deck-controls button:hover { color: var(--ice); background: rgba(143, 208, 255, 0.06); }
+.deck-dots { display: flex; align-items: center; gap: 7px; }
+.deck-dots button {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(124, 164, 214, 0.26);
+  transition: background 0.2s ease, transform 0.2s ease;
+}
+.deck-dots button.on { background: var(--ice); transform: scale(1.35); }
+.deck-counter { color: var(--faint); font-variant-numeric: tabular-nums; }
+.deck-counter b { color: var(--ink-dim); font-weight: 500; }
+
+.deck-skip {
+  position: fixed;
+  top: 22px;
+  right: 26px;
+  z-index: 410;
+  border: 1px solid rgba(124, 164, 214, 0.22);
+  border-radius: 30px;
+  background: rgba(6, 9, 15, 0.65);
+  backdrop-filter: blur(8px);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  padding: 8px 16px;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.deck-skip:hover { color: var(--ice); border-color: var(--line-strong); background: rgba(143, 208, 255, 0.06); }
+.deck-viewport.dismissed .deck-skip { opacity: 0; visibility: hidden; }
+
+/* header “back to intro” button (lives in the app header) */
+.intro-return {
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 5px 11px;
+  cursor: pointer;
+  transition: color 0.15s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.intro-return:hover { color: var(--ice); background: rgba(143, 208, 255, 0.06); border-color: var(--line-strong); }
+.intro-return[hidden] { display: none; }
+
+/* ============================================================
+   15. REDUCED MOTION
+   ============================================================ */
+@media (prefers-reduced-motion: reduce) {
+  .deck-viewport *, .deck-viewport *::before, .deck-viewport *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.2s !important;
+  }
+  .reveal { opacity: 1 !important; transform: none !important; }
+}
+
+/* screenshot / print mode: no entrance animation */
+.deck-viewport.reveal-instant .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
