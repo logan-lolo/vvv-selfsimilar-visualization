@@ -41,6 +41,10 @@ python web/serve_l3.py --port 8020        # 或双击 web/start_vvv_server.bat�
   缓慢扫到最大值（18 s），运行中显示「暂停」；手动拖滑块/曲线会自动停止
 - 颜色 = log₁₀(wᵢ/w_max)，wᵢ = pᵢ^q / Σpⱼ^q；
   亮色格点承载 50% 的 q-权重（N₅₀ 随 q 变化），色标范围自适应实际选中权重
+- **悬停拾取**：鼠标悬停在亮格上显示该格点的 (p, α_local, w)。
+  α_local = ln(p_box) / ln(ℓ/L_box)，其中 p_box 为按全盒质量归一化的格点质量分数，
+  L_box 为模拟盒等效边长（meta 的 `l_box`；球内质量占比为 `mass_frac`）。
+  这是单尺度粗估计，个别极端格点的 α_local 可能落在拟合 f(α) 曲线之外
 - **高斯光源 + 发光细丝（默认）**：亮格渲染为高斯光斑；每个亮格连到最近的
   3 个亮格（距离 ≤ 3ℓ），用 screen-space 粗线绘制（核心 + 外发光两层），
   端点颜色取两端 cividis 色的混合并按端点权重/距离衰减
@@ -75,7 +79,8 @@ python export_l2_web.py
   相对空洞中心的坐标，Σp = 1
 - `meta.json` / `L2_meta.json`：几何（R_void、边界、FRH、比例尺、细丝半径）、
   f(α) 曲线（`curve_main` 为 5⟨ℓ⟩ 曲线，`curves` 为全部尺度曲线）、
-  cividis LUT、q 区间、图表坐标范围
+  cividis LUT、q 区间、图表坐标范围、`l_box`（盒等效边长）与
+  `mass_frac`（球内保留质量占比，用于 α_local）
 - 曲线来源：`make_ppt_figs.load_curves()`（concave cubic 拟合）
 
 ## 实现要点

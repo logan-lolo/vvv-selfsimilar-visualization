@@ -295,6 +295,44 @@ main {
   min-width: 24px;
 }
 
+.picktip {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 3px 12px;
+  background: rgba(8, 12, 19, 0.92);
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--ink-dim);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.picktip[hidden] { display: none; }
+.picktip .pk { color: var(--faint); letter-spacing: 0.05em; }
+.picktip .pv {
+  color: var(--ice);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.pickring {
+  position: absolute;
+  z-index: 5;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--ice);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  box-shadow: 0 0 10px rgba(143, 208, 255, 0.55);
+}
+.pickring[hidden] { display: none; }
+
 .viewbar {
   position: absolute;
   top: 12px;

@@ -2,7 +2,7 @@
  *
  * Data: data/meta.json        L3 particle-cell field (l = 5<l>), curves, LUT
  *       data/L3_l5_cells.bin  float32 [x, y, z, p] x N
- *       data/L2_meta.json     L2 CIC-128 approximate cell field
+ *       data/L2_meta.json     L2 particle-cell field (exact; CIC fallback)
  *       data/L2_l5_cells.bin
  *
  * Selection at q: w_i = p_i^q; the brightest cells carrying 50% of the total
@@ -12,7 +12,7 @@
 (() => {
   "use strict";
 
-  const V = 11; // asset/data cache-bust
+  const V = 12; // asset/data cache-bust
   const LEVELS = {
     L2: { meta: `data/L2_meta.json?v=${V}`, bin: `data/L2_l5_cells.bin?v=${V}` },
     L3: { meta: `data/meta.json?v=${V}`, bin: `data/L3_l5_cells.bin?v=${V}` },
@@ -24,7 +24,7 @@
   const COL_RED = "#E0664C";
   const state = {
     q: 1.25, a: 2.202, f: 2.153, vmin: -3,
-    refN50: null, refLum: null, gain: 1,
+    refN50: null, refLum: null, gain: 1, totalW: 0,
   };
   const stats = { n50: 5280, neff: 317 };
   const SWEEP_SECONDS = 18;
@@ -38,7 +38,9 @@
   let FIL_R = 0.06;        // neighbour radius (Mpc/h), ~3 cell lengths
 
   let bX, bY, bZ, pArr, lnpS, order, workW;
+  let alphaLocal = null;
   let lut = null;
+  const _pickMat = new THREE.Matrix4();
 
   // three.js
   let renderer = null, scene = null, camera = null, controls = null;
@@ -138,6 +140,7 @@
 
   function mountLevel(name, m, buf) {
     stopSweep();
+    hidePick();
     teardown();
     currentLevel = name;
     meta = m;
@@ -169,7 +172,8 @@
     syncURL();
     window.__l3 = {
       state, stats, lut, scene, controls, camera, renderer, volMat, volMesh,
-      updateVolume, updateFilaments, fastLog10,
+      updateVolume, updateFilaments, fastLog10, pickAt, hidePick,
+      get selCoreGeo() { return selCoreGeo; },
       get volData() { return volData; },
       get volDims() { return [VOL_RES, VOL_RES, VOL_RES]; },
       get level() { return currentLevel; },
@@ -282,6 +286,15 @@
       let p = f32[4 * i + 3];
       if (p <= 0) p = 1e-30;
       pArr[i] = p;
+    }
+    // local singularity exponent: alpha_i = ln(p_i / M_box) / ln(l / L_box)
+    alphaLocal = new Float32Array(N);
+    const lnRatio = Math.log(meta.l_eq / (meta.l_box || 1));
+    const lnS = Math.log(meta.mass_frac || 1);
+    if (lnRatio !== 0) {
+      for (let i = 0; i < N; i++) {
+        alphaLocal[i] = (Math.log(pArr[i]) + lnS) / lnRatio;
+      }
     }
     order = new Uint32Array(N);
     for (let i = 0; i < N; i++) order[i] = i;
@@ -942,6 +955,7 @@
 
     stats.n50 = n50;
     stats.neff = (total * total) / sumsq;
+    state.totalW = total;
     updateStats();
   }
 
@@ -989,6 +1003,7 @@
     if (document.activeElement !== qi) qi.value = q.toFixed(3);
     $("qval").textContent = q.toFixed(3);
     $("qslider").value = q;
+    hidePick();
     drawChart();
     if (!init) scheduleApply();
   }
@@ -1293,6 +1308,79 @@
       filCoreMat.resolution.set(w, h);
       filGlowMat.resolution.set(w, h);
     }
+    hidePick();
+  }
+
+  // ------------------------------------------------------------ hover pick
+  function hidePick() {
+    const tip = $("picktip");
+    const ring = $("pickring");
+    if (tip) tip.hidden = true;
+    if (ring) ring.hidden = true;
+  }
+
+  function pickAt(clientX, clientY) {
+    const wrap = $("scene-wrap");
+    const rect = wrap.getBoundingClientRect();
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
+    if (mx < 0 || my < 0 || mx > rect.width || my > rect.height) {
+      hidePick();
+      return;
+    }
+    if (!camera || !meta || !alphaLocal || !stats.n50 || controls.autoRotate) {
+      hidePick();
+      return;
+    }
+    camera.updateMatrixWorld();
+    _pickMat.multiplyMatrices(camera.projectionMatrix,
+      camera.matrixWorldInverse);
+    const e = _pickMat.elements;
+    const w = rect.width, h = rect.height;
+    const thr2 = 15 * 15;
+    let best = -1, bestD2 = thr2;
+    for (let k = 0; k < stats.n50; k++) {
+      const j = order[k];
+      const x = bX[j], y = bY[j], z = bZ[j];
+      const cw = e[3] * x + e[7] * y + e[11] * z + e[15];
+      if (cw <= 0) continue;
+      const cx = e[0] * x + e[4] * y + e[8] * z + e[12];
+      const cy = e[1] * x + e[5] * y + e[9] * z + e[13];
+      const sx = (cx / cw * 0.5 + 0.5) * w;
+      const sy = (0.5 - cy / cw * 0.5) * h;
+      const dx = sx - mx, dy = sy - my;
+      const d2 = dx * dx + dy * dy;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        best = k;
+      }
+    }
+    if (best < 0) {
+      hidePick();
+      return;
+    }
+    const j = order[best];
+    const p = pArr[j];
+    const a = alphaLocal[j];
+    const wn = state.totalW ? workW[best] / state.totalW : 0;
+    $("pick-p").textContent = p.toExponential(2);
+    $("pick-a").textContent = Number.isFinite(a) ? a.toFixed(2) : "—";
+    const pct = wn * 100;
+    $("pick-w").textContent = wn.toExponential(2) +
+      " (" + (pct >= 0.01 ? pct.toPrecision(2) : pct.toExponential(1)) + "%)";
+
+    const tip = $("picktip");
+    tip.hidden = false;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let lx = mx + 14, ly = my + 14;
+    if (lx + tw > w - 6) lx = mx - tw - 14;
+    if (ly + th > h - 6) ly = my - th - 14;
+    tip.style.left = lx + "px";
+    tip.style.top = ly + "px";
+    const ring = $("pickring");
+    ring.hidden = false;
+    ring.style.left = mx + "px";
+    ring.style.top = my + "px";
   }
 
   // ---------------------------------------------------------------- ui hookup
@@ -1412,6 +1500,22 @@
     };
     fc.addEventListener("pointerup", stopDrag);
     fc.addEventListener("pointercancel", stopDrag);
+
+    const sceneCanvas = $("scene");
+    let lastPickMs = 0;
+    sceneCanvas.addEventListener("pointermove", (e) => {
+      if (e.buttons !== 0) {
+        hidePick();
+        return;
+      }
+      const now = performance.now();
+      if (now - lastPickMs < 50) return;
+      lastPickMs = now;
+      pickAt(e.clientX, e.clientY);
+    });
+    sceneCanvas.addEventListener("pointerleave", hidePick);
+    sceneCanvas.addEventListener("pointerdown", hidePick);
+    sceneCanvas.addEventListener("wheel", hidePick, { passive: true });
 
     new ResizeObserver(resizeScene).observe($("scene-wrap"));
     window.addEventListener("resize", () => {

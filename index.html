@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
 <title>L3 VOID · q-weighted cell field — VVV</title>
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 
@@ -48,7 +48,13 @@
       <b id="ov-title">VOID L3 · CELL FIELD</b><br>
       <span id="ov-unit">坐标单位 Mpc h⁻¹ · 立方体 1.6</span>
     </div>
-    <div class="overlay br">左键旋转 · 滚轮缩放 · 右键平移</div>
+    <div class="overlay br">左键旋转 · 滚轮缩放 · 右键平移 · 悬停查格点</div>
+    <div id="picktip" class="picktip" hidden>
+      <div class="pk">p</div><div class="pv" id="pick-p"></div>
+      <div class="pk">α_local</div><div class="pv" id="pick-a"></div>
+      <div class="pk">w</div><div class="pv" id="pick-w"></div>
+    </div>
+    <div id="pickring" class="pickring" hidden></div>
     <div class="scalebar">
       <div class="bar" id="scalebarbar"></div>
       <span id="scaleblank">0.2 Mpc h⁻¹</span>
@@ -133,11 +139,11 @@
   </aside>
 </main>
 
-<script src="vendor/three.min.js?v=11"></script>
-<script src="vendor/OrbitControls.js?v=11"></script>
-<script src="vendor/LineMaterial.js?v=11"></script>
-<script src="vendor/LineSegmentsGeometry.js?v=11"></script>
-<script src="vendor/LineSegments2.js?v=11"></script>
-<script src="app.js?v=11"></script>
+<script src="vendor/three.min.js?v=12"></script>
+<script src="vendor/OrbitControls.js?v=12"></script>
+<script src="vendor/LineMaterial.js?v=12"></script>
+<script src="vendor/LineSegmentsGeometry.js?v=12"></script>
+<script src="vendor/LineSegments2.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
