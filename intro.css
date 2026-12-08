@@ -47,6 +47,13 @@
   pointer-events: none;
 }
 
+/* The active slide sets pointer-events:auto, which would otherwise keep
+   swallowing mouse/wheel/touch events after the deck is dismissed. */
+.deck-viewport.dismissed,
+.deck-viewport.dismissed * {
+  pointer-events: none !important;
+}
+
 .deck-stage {
   position: absolute;
   left: 0;
