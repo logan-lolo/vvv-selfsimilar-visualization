@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>L3 VOID · q-weighted cell field — VVV</title>
+<link rel="stylesheet" href="style.css?v=11">
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <circle cx="24" cy="24" r="16.5" stroke="#5E87AD" stroke-width="1"/>
+      <circle cx="24" cy="24" r="10.5" stroke="#2C3E54" stroke-width="1"/>
+      <circle cx="24" cy="24" r="2.2" fill="#8FD0FF"/>
+      <path d="M24 2.5v7.5M24 38v7.5M2.5 24h7.5M38 24h7.5"
+            stroke="#5E87AD" stroke-width="1"/>
+    </svg>
+    <div class="head-text">
+      <div class="kicker" id="kicker">VVV · Cosmic Web Survey — Void L3</div>
+      <h1 id="title">L3 空洞 · q 加权格点分布</h1>
+      <p class="sub" id="sub">ℓ = 5⟨ℓ⟩ = 0.0206 Mpc h⁻¹ · 138,675 cells · 39.9M particles</p>
+    </div>
+  </div>
+  <div class="head-right">
+    <div class="levelbar">
+      <span class="qlab">Level</span>
+      <div class="seg" id="levelseg">
+        <button data-level="L2">L2</button>
+        <button data-level="L3" class="on">L3</button>
+      </div>
+    </div>
+    <div class="badge" id="hud-q">
+      <span class="qlab">Selection q</span>
+      <input id="qinput" type="number" step="0.001" min="0.25" max="1.25"
+             value="1.250" aria-label="手动输入 q">
+    </div>
+  </div>
+</header>
+
+<main>
+  <section id="scene-wrap">
+    <canvas id="scene"></canvas>
+    <div class="vignette"></div>
+    <div class="overlay tl">
+      <b id="ov-title">VOID L3 · CELL FIELD</b><br>
+      <span id="ov-unit">坐标单位 Mpc h⁻¹ · 立方体 1.6</span>
+    </div>
+    <div class="overlay br">左键旋转 · 滚轮缩放 · 右键平移</div>
+    <div class="scalebar">
+      <div class="bar" id="scalebarbar"></div>
+      <span id="scaleblank">0.2 Mpc h⁻¹</span>
+    </div>
+    <div class="viewbar">
+      <button data-view="default" class="on">默认</button>
+      <button data-view="front">正视</button>
+      <button data-view="side">侧视</button>
+      <button data-view="top">俯视</button>
+      <button id="filbtn" class="on" title="格点间的发光细丝">细丝</button>
+      <button id="volbtn" title="体积雾 / 点云">体积</button>
+      <button id="spin" title="自动旋转">自动旋转</button>
+    </div>
+    <button id="fsbtn" class="fsbtn" title="全屏查看（Esc 退出）" aria-label="全屏查看">
+      <svg class="ic-expand" viewBox="0 0 24 24" width="15" height="15"
+           fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>
+      </svg>
+      <svg class="ic-collapse" viewBox="0 0 24 24" width="15" height="15"
+           fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+        <path d="M4 9h5V4M20 9h-5V4M4 15h5v5M20 15h-5v5"/>
+      </svg>
+    </button>
+    <div id="loading">
+      <div class="spin"></div>
+      <p id="loadtext">LOADING 138,675 CELLS…</p>
+    </div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <div class="card-title">
+        <span><span class="marker"></span>f(α) 选择点</span>
+        <span class="tag" id="tag-f">L3 · ℓ=5⟨ℓ⟩</span>
+      </div>
+      <canvas id="fchart"></canvas>
+      <div class="slider-row">
+        <label for="qslider">q</label>
+        <input type="range" id="qslider" min="0.25" max="1.25" step="0.001" value="1.25">
+        <span id="qval">1.250</span>
+      </div>
+      <div class="sweep-row">
+        <button id="sweepbtn" class="sweepbtn" title="q 从最小值缓慢扫描到最大值">
+          <svg class="ic-play" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+            <path d="M8 5l11 7-11 7z"/>
+          </svg>
+          <svg class="ic-pause" viewBox="0 0 24 24" width="12" height="12" fill="currentColor">
+            <path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/>
+          </svg>
+          <span id="sweeptext">自动扫描</span>
+        </button>
+        <span class="sweep-hint" id="sweephint">0.250 → 1.250 · 18 s</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span><span class="marker"></span>当前选择</span>
+        <span class="tag">Observables</span>
+      </div>
+      <div class="stats">
+        <div><span class="k">α</span><span class="v" id="st-a">2.20</span></div>
+        <div><span class="k">f</span><span class="v" id="st-f">2.15</span></div>
+        <div><span class="k">N₅₀ · 亮格</span><span class="v" id="st-n50">5,280</span></div>
+        <div><span class="k">N<sub>eff</sub></span><span class="v" id="st-neff">317</span></div>
+        <div><span class="k">亮格占比</span><span class="v" id="st-frac">3.8%</span></div>
+        <div><span class="k">格点总数</span><span class="v" id="st-n">138,675</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span><span class="marker"></span>颜色映射</span>
+        <span class="tag">log₁₀ wᵢ/w<sub>max</sub></span>
+      </div>
+      <canvas id="cbar"></canvas>
+      <p class="legend-note">亮色格点承载 50% 的 q-权重</p>
+    </div>
+
+    <p class="foot" id="foot">VVV void1 · L3 — 39,919,352 particles → 138,675 cells<br>
+    ℓ = 0.02059 Mpc h⁻¹ ≈ 5⟨ℓ⟩ · r ≤ 1.2 R<sub>void</sub></p>
+  </aside>
+</main>
+
+<script src="vendor/three.min.js?v=11"></script>
+<script src="vendor/OrbitControls.js?v=11"></script>
+<script src="vendor/LineMaterial.js?v=11"></script>
+<script src="vendor/LineSegmentsGeometry.js?v=11"></script>
+<script src="vendor/LineSegments2.js?v=11"></script>
+<script src="app.js?v=11"></script>
+</body>
+</html>
