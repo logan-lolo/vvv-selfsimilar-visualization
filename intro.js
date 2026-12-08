@@ -18,8 +18,8 @@
   if (!viewport) return;
 
   const QS = new URLSearchParams(location.search);
-  const BUILD = "v3 · 2026-12-08";
-  console.info("[VVV intro] build " + BUILD + " — 3D pointer-events fix");
+  const BUILD = "v4 · 2026-12-08";
+  console.info("[VVV intro] build " + BUILD + " — Koch copies + outward snowflake");
   const SHOT = QS.get("shot") === "1"; // static screenshot mode: no reveal/motion delays
   if (SHOT) viewport.classList.add("reveal-instant");
 
@@ -168,7 +168,8 @@
       const ax = a[0] + (b[0] - a[0]) / 3, ay = a[1] + (b[1] - a[1]) / 3;
       const bx = a[0] + 2 * (b[0] - a[0]) / 3, by = a[1] + 2 * (b[1] - a[1]) / 3;
       const vx = bx - ax, vy = by - ay;
-      const ca = Math.cos(-Math.PI / 3), sa = Math.sin(-Math.PI / 3);
+      // +60° places the bumps on the outside of the clockwise triangle
+      const ca = Math.cos(Math.PI / 3), sa = Math.sin(Math.PI / 3);
       const px = ax + vx * ca - vy * sa, py = ay + vx * sa + vy * ca;
       rec(a, [ax, ay], it - 1);
       rec([ax, ay], [px, py], it - 1);
@@ -271,17 +272,19 @@
   function drawKochDecomp(canvas) {
     const c = ctx2d(canvas); if (!c) return;
     const { ctx, w, h } = c;
-    const pts = kochPoints(1); // exactly 4 segments, each a 1/3 copy
+    const pts = kochPoints(2); // 16 segments = four arms of four segments
     const { xf } = fitPoints(pts, w, h, 34, 30);
     const cols = ["#8fd0ff", "#e8c07a", "#e0664c", "#9fb0c4"];
-    for (let i = 0; i < pts.length - 1; i++) {
-      pathFrom(ctx, [pts[i], pts[i + 1]], xf);
-      ctx.strokeStyle = cols[i];
-      ctx.lineWidth = 3.4; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    // Each arm (4 segments) is a level-1 Koch curve scaled by 1/3.
+    for (let arm = 0; arm < 4; arm++) {
+      const a = arm * 4, b = a + 4;
+      pathFrom(ctx, pts.slice(a, b + 1), xf);
+      ctx.strokeStyle = cols[arm];
+      ctx.lineWidth = 3.2; ctx.lineCap = "round"; ctx.lineJoin = "round";
       ctx.stroke();
     }
     pathFrom(ctx, pts, xf);
-    ctx.strokeStyle = "rgba(232,240,249,0.14)"; ctx.lineWidth = 1; ctx.stroke();
+    ctx.strokeStyle = "rgba(232,240,249,0.12)"; ctx.lineWidth = 1; ctx.stroke();
   }
 
   function pythagorasSquares(depth, angleDeg) {
