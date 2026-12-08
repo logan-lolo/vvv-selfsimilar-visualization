@@ -18,6 +18,8 @@
   if (!viewport) return;
 
   const QS = new URLSearchParams(location.search);
+  const BUILD = "v2 · 2026-12-08";
+  console.info("[VVV intro] build " + BUILD + " — Koch/Sierpinski geometry + 3D resume fix");
   const SHOT = QS.get("shot") === "1"; // static screenshot mode: no reveal/motion delays
   if (SHOT) viewport.classList.add("reveal-instant");
 

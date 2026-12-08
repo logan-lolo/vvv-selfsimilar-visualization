@@ -323,6 +323,22 @@
   color: var(--muted);
   line-height: 1.9;
 }
+.build-tag {
+  margin-top: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: 0.10em;
+  color: var(--coral);
+  opacity: 0.8;
+}
+.deck-build {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--coral);
+  opacity: 0.7;
+  padding-left: 2px;
+}
 .cover-start {
   position: absolute;
   left: 140px;
