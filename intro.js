@@ -18,8 +18,8 @@
   if (!viewport) return;
 
   const QS = new URLSearchParams(location.search);
-  const BUILD = "v4 · 2026-12-08";
-  console.info("[VVV intro] build " + BUILD + " — Koch copies + outward snowflake");
+  const BUILD = "v5 · 2026-12-09";
+  console.info("[VVV intro] build " + BUILD + " — Koch peak/endpoint fix + outward snowflake");
   const SHOT = QS.get("shot") === "1"; // static screenshot mode: no reveal/motion delays
   if (SHOT) viewport.classList.add("reveal-instant");
 
@@ -131,9 +131,10 @@
         const ca = Math.cos(Math.PI / 3), sa = Math.sin(Math.PI / 3);
         const px = ax + vx * ca - vy * sa;
         const py = ay + vx * sa + vy * ca;
-        out.push([ax, ay], [px, py], [bx, by]);
+        // A, bump apex, B, and the segment end — omitting the end point
+        // would drop every original vertex and flatten the curve's peaks.
+        out.push([ax, ay], [px, py], [bx, by], [x1, y1]);
       }
-      out.push(pts[pts.length - 1]);
       pts = out;
     }
     return pts;
@@ -168,8 +169,9 @@
       const ax = a[0] + (b[0] - a[0]) / 3, ay = a[1] + (b[1] - a[1]) / 3;
       const bx = a[0] + 2 * (b[0] - a[0]) / 3, by = a[1] + 2 * (b[1] - a[1]) / 3;
       const vx = bx - ax, vy = by - ay;
-      // +60° places the bumps on the outside of the clockwise triangle
-      const ca = Math.cos(Math.PI / 3), sa = Math.sin(Math.PI / 3);
+      // The vertices run counter-clockwise, so the outward bump is a −60°
+      // rotation of the middle third (+60° would fold every bump inward).
+      const ca = Math.cos(-Math.PI / 3), sa = Math.sin(-Math.PI / 3);
       const px = ax + vx * ca - vy * sa, py = ay + vx * sa + vy * ca;
       rec(a, [ax, ay], it - 1);
       rec([ax, ay], [px, py], it - 1);
