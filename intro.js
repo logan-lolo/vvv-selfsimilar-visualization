@@ -23,7 +23,7 @@
   if (!viewport) return;
 
   const QS = new URLSearchParams(location.search);
-  const BUILD = "v23 · 2026-12-10";
+  const BUILD = "v24 · 2026-12-10";
   console.info("[VVV intro] build " + BUILD + " — fullscreen presentation · particle-only p19 · p21 Thanks");
   const SHOT = QS.get("shot") === "1"; // static screenshot mode: no reveal/motion delays
   if (SHOT) viewport.classList.add("reveal-instant");
@@ -1745,8 +1745,6 @@
     enterQmin3D();
   });
   if (returnBtn) returnBtn.addEventListener("click", reopenDeck);
-  const coverStart = document.querySelector(".cover-start");
-  if (coverStart) coverStart.addEventListener("click", requestDeckFullscreen);
   const deckFs = document.getElementById("deckFs");
   if (deckFs) deckFs.addEventListener("click", (e) => {
     e.stopPropagation();

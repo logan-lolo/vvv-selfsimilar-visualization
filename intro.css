@@ -370,27 +370,6 @@
   opacity: 0.7;
   padding-left: 2px;
 }
-.cover-start {
-  position: absolute;
-  left: 140px;
-  bottom: 126px;
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 40px;
-  background: rgba(74, 134, 192, 0.06);
-  color: var(--ice);
-  font-family: var(--mono);
-  font-size: 17px;
-  letter-spacing: 0.14em;
-  padding: 16px 30px;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
-}
-.cover-start:hover { background: rgba(74, 134, 192, 0.12); border-color: var(--ice-dim); transform: translateY(-1px); }
-.cover-start .arrow { font-size: 20px; }
-
 /* ============================================================
    5. GALLERY
    ============================================================ */
