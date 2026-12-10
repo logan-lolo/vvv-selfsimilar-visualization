@@ -23,7 +23,7 @@
   if (!viewport) return;
 
   const QS = new URLSearchParams(location.search);
-  const BUILD = "v22 · 2026-12-10";
+  const BUILD = "v23 · 2026-12-10";
   console.info("[VVV intro] build " + BUILD + " — fullscreen presentation · particle-only p19 · p21 Thanks");
   const SHOT = QS.get("shot") === "1"; // static screenshot mode: no reveal/motion delays
   if (SHOT) viewport.classList.add("reveal-instant");
