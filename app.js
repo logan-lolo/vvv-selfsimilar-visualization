@@ -21,8 +21,11 @@
   const SHOT_MODE = params.get("shot") === "1";
   let currentLevel = params.get("level") === "L2" ? "L2" : "L3";
   const levelCache = new Map();
+  const levelPending = new Map();
+  let mountSeq = 0;
 
-  const COL_RED = "#E0664C";
+  const COL_RED = "#C23A32";
+
   const state = {
     q: 1.25, a: 2.202, f: 2.153, vmin: -3,
     refN50: null, refLum: null, gain: 1, totalW: 0,
@@ -45,6 +48,8 @@
 
   // three.js
   let renderer = null, scene = null, camera = null, controls = null;
+  let cineDive = null; // { pending, start, from, to, dur } — p19 god-view dive
+  const refLines = []; // box + wire-sphere reference frame (hidden in p19 mode)
   let selPosAttr, selColAttr, selPos, selCol, selMat, selGlowMat;
   let selCoreGeo, selGlowGeo, selCoreSizeAttr, selGlowSizeAttr;
   let coreSizeArr, glowSizeArr;
@@ -115,26 +120,44 @@
   }
 
   // ------------------------------------------------------- level plumbing
-  async function loadAndMount(name) {
+  async function fetchLevelData(name) {
     const lvl = LEVELS[name] ? name : "L3";
     const ld = LEVELS[lvl];
-    $("loading").classList.remove("error");
-    $("loading").classList.remove("hide");
     let entry = levelCache.get(lvl);
     if (!entry) {
-      const [m, buf] = await Promise.all([
-        fetch(ld.meta, { cache: "no-cache" }).then((r) => {
-          if (!r.ok) throw new Error(ld.meta + " " + r.status);
-          return r.json();
-        }),
-        fetch(ld.bin, { cache: "no-cache" }).then((r) => {
-          if (!r.ok) throw new Error(ld.bin + " " + r.status);
-          return r.arrayBuffer();
-        }),
-      ]);
-      entry = { meta: m, buf };
-      levelCache.set(lvl, entry);
+      // share one in-flight download between the viewer and the deck preview
+      if (!levelPending.has(lvl)) {
+        levelPending.set(lvl, Promise.all([
+          fetch(ld.meta, { cache: "no-cache" }).then((r) => {
+            if (!r.ok) throw new Error(ld.meta + " " + r.status);
+            return r.json();
+          }),
+          fetch(ld.bin, { cache: "no-cache" }).then((r) => {
+            if (!r.ok) throw new Error(ld.bin + " " + r.status);
+            return r.arrayBuffer();
+          }),
+        ]).then(([m, buf]) => {
+          const e = { meta: m, buf };
+          levelCache.set(lvl, e);
+          levelPending.delete(lvl);
+          return e;
+        }).catch((err) => {
+          levelPending.delete(lvl);
+          throw err;
+        }));
+      }
+      entry = await levelPending.get(lvl);
     }
+    return entry;
+  }
+
+  async function loadAndMount(name) {
+    const lvl = LEVELS[name] ? name : "L3";
+    const seq = ++mountSeq;
+    $("loading").classList.remove("error");
+    $("loading").classList.remove("hide");
+    const entry = await fetchLevelData(lvl);
+    if (seq !== mountSeq) return; // a newer mount request superseded this one
     mountLevel(lvl, entry.meta, entry.buf);
     $("loading").classList.add("hide");
   }
@@ -143,6 +166,7 @@
     stopSweep();
     hidePick();
     teardown();
+    cineDive = null;
     currentLevel = name;
     meta = m;
     lut = new Uint8Array(meta.cividis.flat());
@@ -215,6 +239,11 @@
     volMesh = volMat = null;
     volData = null;
     fieldA = fieldB = splIdx = splW = null;
+    refLines.length = 0;
+  }
+
+  function setRefVisible(on) {
+    for (const o of refLines) o.visible = on;
   }
 
   function updateLevelUI() {
@@ -252,7 +281,12 @@
   }
 
   function syncURL() {
-    const p = new URLSearchParams();
+    // Keep non-view params (intro / shot / slide) so deck bookmarks and
+    // screenshot URLs survive a reload; only rewrite the 3D state keys.
+    const p = new URLSearchParams(location.search);
+    p.delete("level");
+    p.delete("fil");
+    p.delete("vol");
     if (currentLevel !== "L3") p.set("level", currentLevel);
     if (!filOn) p.set("fil", "0");
     else if (filVariant !== "thin") p.set("fil", filVariant);
@@ -305,14 +339,165 @@
     workW = new Float64Array(N);
   }
 
+  // ---------------------------------------------------------------- q-min preview
+  // A compact, deterministic sample of the raw L2 cell field for the deck's
+  // last slide. Positions are normalised to [-1, 1]; colours follow the
+  // scientific cividis LUT so the preview matches the 3D cell field.
+  let qminSampleCache = null;
+
+  function quantilesFromHist(vals, n, fracs) {
+    let mn = Infinity, mx = -Infinity;
+    for (let i = 0; i < n; i++) {
+      const v = vals[i];
+      if (v < mn) mn = v;
+      if (v > mx) mx = v;
+    }
+    const B = 512;
+    const hist = new Uint32Array(B);
+    const span = Math.max(mx - mn, 1e-9);
+    for (let i = 0; i < n; i++) {
+      let b = Math.floor(((vals[i] - mn) / span) * B);
+      if (b < 0) b = 0;
+      else if (b >= B) b = B - 1;
+      hist[b]++;
+    }
+    const out = new Float64Array(fracs.length);
+    let need = fracs[0] * n, cum = 0, fi = 0;
+    for (let b = 0; b < B && fi < fracs.length; b++) {
+      cum += hist[b];
+      while (fi < fracs.length && cum >= fracs[fi] * n) {
+        out[fi] = mn + ((b + 0.5) / B) * span;
+        fi++;
+      }
+    }
+    while (fi < fracs.length) out[fi++] = mx;
+    return out;
+  }
+
+  async function qminSample(maxN = 46000) {
+    maxN = Math.max(4000, Math.min(320000, maxN | 0));
+    if (qminSampleCache && qminSampleCache.n <= maxN) return qminSampleCache;
+    const entry = await fetchLevelData("L2");
+    const m = entry.meta;
+    const f32 = new Float32Array(entry.buf);
+    const nAll = m.N | 0;
+    const lim = m.lim || 7.5;
+    const want = Math.min(maxN, nAll);
+
+    // log-mass history -> robust display range and bright-cell threshold
+    const lnp = new Float32Array(nAll);
+    for (let i = 0; i < nAll; i++) {
+      const p = f32[4 * i + 3];
+      lnp[i] = Math.log(p > 0 ? p : 1e-30);
+    }
+    const qt = quantilesFromHist(lnp, nAll, [0.04, 0.90, 0.9995]);
+    const lo = qt[0], thr = qt[1], hi = Math.max(qt[2], lo + 1e-6);
+    const span = Math.max(hi - lo, 1e-6);
+    const lut = new Uint8Array(m.cividis.flat());
+
+    const pos = new Float32Array(want * 3);
+    const col = new Uint8Array(want * 3);
+    const lum = new Float32Array(want);
+    // deterministic in-cell jitter (same idea as the 3D view): cell centres
+    // alone produce a visible lattice/moiré when hundreds of thousands of
+    // regular grid cells are projected to screen space.
+    const cellJit = (m.l_eq || 0.02) / lim;
+    const hash = (i, salt) => {
+      let x = (Math.imul(i + 1, 0x9E3779B1) ^ Math.imul(salt + 1, 0x85EBCA77)) >>> 0;
+      x ^= x >>> 15;
+      x = Math.imul(x, 0x7FEB352D);
+      x ^= x >>> 16;
+      return (x >>> 0) / 4294967296 - 0.5;
+    };
+    let k = 0;
+    const put = (i) => {
+      pos[3 * k] = f32[4 * i] / lim + hash(i, 0) * cellJit;
+      pos[3 * k + 1] = f32[4 * i + 1] / lim + hash(i, 1) * cellJit;
+      pos[3 * k + 2] = f32[4 * i + 2] / lim + hash(i, 2) * cellJit;
+      let t = (lnp[i] - lo) / span;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      t = Math.pow(t, 0.9);
+      lum[k] = t;
+      const li = Math.min(255, Math.max(0, Math.round(16 + t * 239))) * 3;
+      col[3 * k] = lut[li];
+      col[3 * k + 1] = lut[li + 1];
+      col[3 * k + 2] = lut[li + 2];
+      k++;
+    };
+
+    if (want >= nAll) {
+      // full field (p19 hero model): every cell exactly once
+      for (let i = 0; i < nAll; i++) put(i);
+    } else {
+      // all bright cells above the 90th percentile, capped at ~34% of the sample
+      const nBrightCap = Math.max(1000, Math.round(want * 0.34));
+      for (let i = 0; i < nAll && k < nBrightCap; i++) {
+        if (lnp[i] >= thr) put(i);
+      }
+      // uniform fill from the remaining faint cells (deterministic jitter)
+      const nTail = want - k;
+      for (let j = 0; j < nTail; j++) {
+        const f = (j + 0.5) / nTail;
+        const jit = ((((j * 2654435761) >>> 0) / 4294967296) - 0.5) * (nAll / Math.max(1, nTail));
+        let i = Math.floor(f * nAll + jit);
+        if (i < 0) i = 0;
+        else if (i >= nAll) i = nAll - 1;
+        put(i);
+      }
+    }
+
+    qminSampleCache = {
+      n: k,
+      pos, col, lum,
+      q: m.q_min ?? 0.25,
+      lim, l_eq: m.l_eq, level: m.level || "L2",
+    };
+    return qminSampleCache;
+  }
+
+  // Warm the L2 mount while the deck's preview is on screen so the click
+  // transition is not interrupted by the 292k-cell sort.
+  let qminReady = null;
+  async function prepareQminView() {
+    if (currentLevel === "L2" && meta && meta.level === "L2") return;
+    if (!qminReady) {
+      qminReady = loadAndMount("L2").finally(() => { qminReady = null; });
+    }
+    await qminReady;
+  }
+
+  // Jump straight into the L2 q-min field, scene-only full page.
+  async function enterQminView() {
+    await prepareQminView();
+    setRefVisible(false);
+    const q = Q_MIN;
+    const pt = pointAtQ(q);
+    setQ(q, pt.a, pt.f, true);
+    applySelection(q);
+    if (controls) {
+      controls.autoRotate = true;
+      controls.autoRotateSpeed = 1.05;
+    }
+    const spin = $("spin");
+    if (spin) spin.classList.add("on");
+    setExpanded(true);
+    // dive from a wide god-view into the cell field when the deck clears
+    if (camera) {
+      camera.zoom = 0.62;
+      camera.updateProjectionMatrix();
+      cineDive = { pending: true, start: 0, from: 0.62, to: 1.06, dur: 2400 };
+    }
+    return { level: currentLevel, q };
+  }
+
   // ---------------------------------------------------------------- scene
   function buildScene() {
     const wrap = $("scene-wrap");
     const canvas = $("scene");
     if (!renderer) {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-      renderer.setClearColor(0x05070D, 1);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+      renderer.setClearColor(0x060606, 1);
     }
     scene = new THREE.Scene();
     const aspect = wrap.clientWidth / Math.max(wrap.clientHeight, 1);
@@ -467,9 +652,11 @@
     for (const [i, j] of edges) ev.push(...corners[i], ...corners[j]);
     const bgeo = new THREE.BufferGeometry();
     bgeo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(ev), 3));
-    scene.add(new THREE.LineSegments(bgeo, new THREE.LineBasicMaterial({
-      color: 0x24344A, transparent: true, opacity: 0.8,
-    })));
+    const box = new THREE.LineSegments(bgeo, new THREE.LineBasicMaterial({
+      color: 0x1E3A5F, transparent: true, opacity: 0.8,
+    }));
+    scene.add(box);
+    refLines.push(box);
   }
 
   function discTexture() {
@@ -518,11 +705,13 @@
 
   function addWireSphere(r) {
     const mat = new THREE.LineBasicMaterial({
-      color: 0x33475F, transparent: true, opacity: 0.30, depthWrite: false,
+      color: 0x2A5E8F, transparent: true, opacity: 0.30, depthWrite: false,
     });
     const seg = 96;
     const ring = (pts) => {
-      scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat));
+      const ln = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat);
+      scene.add(ln);
+      refLines.push(ln);
     };
     for (let k = 0; k < 6; k++) {
       const az = (k * Math.PI) / 6;
@@ -1095,7 +1284,7 @@
     const xt = ticksIn(X0, X1, TICK);
     const yt = ticksIn(Y0, Y1, TICK);
 
-    ctx.strokeStyle = "rgba(126, 164, 214, 0.10)";
+    ctx.strokeStyle = "rgba(74, 134, 192, 0.10)";
     ctx.lineWidth = 1;
     for (const v of xt) {
       ctx.beginPath();
@@ -1109,13 +1298,13 @@
       ctx.lineTo(lay.ml + pw, y2p(v));
       ctx.stroke();
     }
-    ctx.strokeStyle = "rgba(126, 164, 214, 0.22)";
+    ctx.strokeStyle = "rgba(74, 134, 192, 0.22)";
     ctx.strokeRect(lay.ml + 0.5, lay.mt + 0.5, pw, ph);
 
     // f = alpha guide
     const d0 = Math.max(X0, Y0), d1 = Math.min(X1, Y1);
     ctx.setLineDash([3, 3]);
-    ctx.strokeStyle = "rgba(150, 168, 192, 0.35)";
+    ctx.strokeStyle = "rgba(169, 167, 158, 0.35)";
     ctx.beginPath();
     ctx.moveTo(x2p(d0), y2p(d0));
     ctx.lineTo(x2p(d1), y2p(d1));
@@ -1123,17 +1312,17 @@
 
     // per-scale curves, then the l = 5<l> one on top
     ctx.setLineDash([]);
-    ctx.strokeStyle = "rgba(224, 102, 76, 0.22)";
+    ctx.strokeStyle = "rgba(194, 58, 50, 0.22)";
     ctx.lineWidth = 1;
     for (const c of meta.curves) polyline(ctx, c.a, c.f);
-    ctx.strokeStyle = "#E0664C";
+    ctx.strokeStyle = "#C23A32";
     ctx.lineWidth = 1.9;
     polyline(ctx, meta.curve_main.a, meta.curve_main.f);
 
     // guides at the current point
     const px = x2p(state.a), py = y2p(state.f);
     ctx.setLineDash([4, 3]);
-    ctx.strokeStyle = "rgba(224, 102, 76, 0.55)";
+    ctx.strokeStyle = "rgba(194, 58, 50, 0.55)";
     ctx.beginPath();
     ctx.moveTo(px, py);
     ctx.lineTo(px, lay.mt + ph);
@@ -1145,18 +1334,18 @@
     // current point
     ctx.beginPath();
     ctx.arc(px, py, 7, 0, 2 * Math.PI);
-    ctx.fillStyle = "rgba(224, 102, 76, 0.16)";
+    ctx.fillStyle = "rgba(194, 58, 50, 0.16)";
     ctx.fill();
     ctx.beginPath();
     ctx.arc(px, py, 4.6, 0, 2 * Math.PI);
     ctx.fillStyle = COL_RED;
     ctx.fill();
     ctx.lineWidth = 1.6;
-    ctx.strokeStyle = "#0A1019";
+    ctx.strokeStyle = "#111214";
     ctx.stroke();
 
     // q label, flipping side near the right edge
-    ctx.font = '10.5px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.font = '9.5px "Segoe UI", "Microsoft YaHei", sans-serif';
     ctx.fillStyle = COL_RED;
     ctx.textAlign = "left";
     let lx = px + 9;
@@ -1170,7 +1359,7 @@
     // ticks + axis labels
     const fmtT = (v) => (Math.abs(v) < 1e-9 ? "0" : v.toFixed(1));
     ctx.font = '10px "Segoe UI", "Microsoft YaHei", sans-serif';
-    ctx.fillStyle = "#8593A7";
+    ctx.fillStyle = "#A9A79E";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     for (const v of xt) ctx.fillText(fmtT(v), x2p(v), lay.mt + ph + 7);
@@ -1179,7 +1368,7 @@
     for (const v of yt) ctx.fillText(fmtT(v), lay.ml - 7, y2p(v));
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillStyle = "#C9D5E4";
+    ctx.fillStyle = "#E6E1D4";
     ctx.font = 'italic 12px "Segoe UI", Georgia, serif';
     ctx.fillText("α", lay.ml + pw / 2, lay.H - 8);
     ctx.save();
@@ -1251,12 +1440,12 @@
     }
     ctx.fillStyle = grad;
     ctx.fillRect(left, top, right - left, barH);
-    ctx.strokeStyle = "rgba(190, 215, 240, 0.25)";
+    ctx.strokeStyle = "rgba(74, 134, 192, 0.22)";
     ctx.lineWidth = 1;
     ctx.strokeRect(left + 0.5, top + 0.5, right - left, barH);
 
     ctx.font = '9.5px "Segoe UI", "Microsoft YaHei", sans-serif';
-    ctx.fillStyle = "#8593A7";
+    ctx.fillStyle = "#A9A79E";
     ctx.textBaseline = "top";
     const n = 4;
     for (let i = 0; i <= n; i++) {
@@ -1310,6 +1499,18 @@
       filGlowMat.resolution.set(w, h);
     }
     hidePick();
+  }
+
+  // Enter / leave the left-view "zoom" mode (scene only, whole page).
+  function setExpanded(on) {
+    const wrap = $("scene-wrap");
+    if (!wrap) return false;
+    const want = on === undefined ? !wrap.classList.contains("expanded") : !!on;
+    wrap.classList.toggle("expanded", want);
+    const fs = $("fsbtn");
+    if (fs) fs.classList.toggle("expanded", want);
+    requestAnimationFrame(resizeScene);
+    return want;
   }
 
   // ------------------------------------------------------------ hover pick
@@ -1430,18 +1631,13 @@
 
     const wrapEl = $("scene-wrap");
     const fsBtn = $("fsbtn");
-    const toggleExpand = () => {
-      const on = wrapEl.classList.toggle("expanded");
-      fsBtn.classList.toggle("expanded", on);
-      requestAnimationFrame(resizeScene);
-    };
     fsBtn.addEventListener("click", (e) => {
       e.stopPropagation();
-      toggleExpand();
+      setExpanded();
     });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && wrapEl.classList.contains("expanded")) {
-        toggleExpand();
+        setExpanded(false);
       }
     });
 
@@ -1544,6 +1740,18 @@
     requestAnimationFrame(animate);
     if (introActive) return;
     if (!scene || !camera) return;
+    if (cineDive) {
+      const now = performance.now();
+      if (cineDive.pending) {
+        cineDive.pending = false;
+        cineDive.start = now;
+      }
+      const u = Math.min(1, (now - cineDive.start) / cineDive.dur);
+      const e = 1 - Math.pow(1 - u, 3);
+      camera.zoom = cineDive.from + (cineDive.to - cineDive.from) * e;
+      camera.updateProjectionMatrix();
+      if (u >= 1) cineDive = null;
+    }
     controls.update();
     if (volOn && volMat) {
       camera.getWorldDirection(volMat.uniforms.camDir.value);
@@ -1555,4 +1763,16 @@
     }
     renderer.render(scene, camera);
   }
+
+  // ---------------------------------------------------------------- deck api
+  window.__vvv = Object.assign(window.__vvv || {}, {
+    qminSample,
+    prepareQminView,
+    enterQminView,
+    setExpanded,
+  });
+  Object.defineProperty(window.__vvv, "level", {
+    get() { return currentLevel; },
+    configurable: true,
+  });
 })();

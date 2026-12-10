@@ -4,130 +4,96 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>L3 VOID · q-weighted cell field — VVV</title>
-<link rel="stylesheet" href="style.css?v=12">
-<link rel="stylesheet" href="intro.css?v=6">
+<title>分形与自相似性 · 组会 · VVV</title>
+<link rel="stylesheet" href="style.css?v=32">
+<link rel="stylesheet" href="intro.css?v=32">
 </head>
 <body>
 
 <!-- ======================= INTRO PRESENTATION OVERLAY ======================= -->
-<div class="deck-viewport" id="introDeck" role="dialog" aria-label="分形与分形维数 · 组会介绍">
+<div class="deck-viewport" id="introDeck" role="dialog" aria-label="分形与宇宙大尺度结构 · 组会介绍">
   <main class="deck-stage" id="deckStage">
 
     <!-- 00 · COVER -->
     <section class="slide slide-cover active visible" aria-hidden="false">
       <canvas id="coverCanvas" class="cover-canvas"></canvas>
+      <img class="cover-snow" src="assets/snowflake_glass.png?v=1" alt="真实雪花：自相似的冰晶">
       <div class="cover-veil"></div>
       <div class="cover-content">
         <div class="deck-kicker reveal d1">VVV · COSMIC WEB SURVEY — GROUP MEETING</div>
-        <h1 class="reveal d2">分形与<span>分形维数</span></h1>
-        <p class="cover-sub reveal d3">从自相似图形，到英国海岸线，再到多重分形</p>
+        <h1 class="reveal d2">分形与<span>自相似性</span></h1>
+        <p class="cover-sub reveal d3">从雪花，到英国海岸线，再到宇宙大尺度结构</p>
         <div class="cover-rule reveal d4"></div>
-        <div class="cover-meta reveal d5">2026 · 12 &nbsp;|&nbsp; VVV void1 · L2 / L3 &nbsp;|&nbsp; 素材：3Blue1Brown《分形并不一定自相似》</div>
-        <div class="build-tag reveal d5">build v5 · 2026-12-09 · Koch curve fix</div>
       </div>
       <button class="cover-start reveal d6" type="button" data-next>开始 <span class="arrow">→</span></button>
     </section>
 
-    <!-- 01 · FRACTAL GALLERY -->
+    <!-- 01 · FRACTAL GALLERY（只保留自相似图形） -->
     <section class="slide" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">01 · 什么是分形</span><span class="pageno">02 / 10</span></div>
-      <div class="slide-body gallery-body">
-        <div>
-          <h2 class="slide-title reveal d1">自相似，<br>但不止于自相似</h2>
-          <p class="slide-lead reveal d2">人们往往误以为，分形就是完全自相似的形状。<strong>自相似只是分形的一种特例</strong>；曼德博真正想描述的，是自然界中无处不在的<strong>粗糙度</strong>。</p>
-          <blockquote class="deck-quote reveal d3">“谢尔宾斯基三角形由三个小一号的自身构成，每个小三角形的边长都是原先的一半；科赫曲线则包含 4 条 1/3 大小的副本。”<cite>3Blue1Brown · 0:50 – 7:58</cite></blockquote>
-          <div class="gallery-control reveal d4">
-            <label for="galleryDepth">构造深度 n</label>
-            <input id="galleryDepth" type="range" min="0" max="6" step="1" value="2">
-            <span class="val" id="galleryDepthVal">2</span>
-          </div>
-        </div>
-        <div class="gallery-cards reveal d3">
+      <div class="slide-head"><span class="kicker">02 · 自相似图形</span></div>
+      <div class="slide-body gallery-body gallery-solo">
+        <div class="gallery-cards reveal d1">
           <figure class="fcard">
             <canvas id="gKoch"></canvas>
-            <figcaption><b>科赫曲线</b><span>d = log 4 / log 3 ≈ 1.262</span></figcaption>
+            <figcaption><b>科赫曲线</b></figcaption>
           </figure>
           <figure class="fcard">
             <canvas id="gSierp"></canvas>
-            <figcaption><b>谢尔宾斯基三角形</b><span>d = log 3 / log 2 ≈ 1.585</span></figcaption>
+            <figcaption><b>谢尔宾斯基三角形</b></figcaption>
           </figure>
           <figure class="fcard">
             <canvas id="gTree"></canvas>
-            <figcaption><b>毕达哥拉斯树</b><span>递归旋转 45° 的方块</span></figcaption>
+            <figcaption><b>毕达哥拉斯树</b></figcaption>
           </figure>
-          <div class="fcard formula-card">
-            <div class="formula">N · s<sup>d</sup> = 1<small>N 个副本 ×（缩放 s）<sup>d</sup> = 1</small></div>
-          </div>
+          <figure class="fcard">
+            <canvas id="gDragon"></canvas>
+            <figcaption><b>龙形曲线</b></figcaption>
+          </figure>
+        </div>
+        <div class="gallery-control reveal d2">
+          <label for="galleryDepth">构造深度 n</label>
+          <input id="galleryDepth" type="range" min="0" max="6" step="1" value="2">
+          <span class="val" id="galleryDepthVal">2</span>
         </div>
       </div>
-      <div class="slide-foot"><span>Fractals are typically not self-similar · 3Blue1Brown</span><span class="accent">02 / 10</span></div>
+      <div class="slide-foot"><span>自相似 · 迭代生成</span><span class="accent"></span></div>
     </section>
 
-    <!-- 02 · DECOMPOSITION / SCALING -->
+    <!-- 02 · DERIVATION（原第4页；修正公式、删除灰色小字） -->
     <section class="slide" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">02 · 放大的语言</span><span class="pageno">03 / 10</span></div>
-      <div class="slide-body scale-body">
-        <div class="scale-figs">
-          <figure class="panel">
-            <canvas id="sierpDecomp"></canvas>
-            <div class="cap"><b>谢尔宾斯基三角形</b>缩小到 <span class="num">1/2</span>，恰好得到 <span class="num">3</span> 个全等副本。</div>
-          </figure>
-          <figure class="panel">
-            <canvas id="kochDecomp"></canvas>
-            <div class="cap"><b>科赫曲线</b>缩小到 <span class="num">1/3</span>，恰好得到 <span class="num">4</span> 个全等副本。</div>
-          </figure>
-        </div>
-        <div class="scale-right">
-          <p class="big-line reveal d1">把图形缩小 <em>s</em> 倍，<br>得到 <em>N</em> 个全等副本。</p>
-          <div class="formula reveal d2">N · s<sup>d</sup> = 1<small>取对数： d = log N / log(1/s)</small></div>
-          <p class="slide-lead reveal d3">对 s = 1/2 的谢尔宾斯基三角形：<br><code style="font-family:var(--mono);color:var(--ice)">d = log 3 / log 2 ≈ 1.585</code></p>
-          <blockquote class="deck-quote reveal d4">“实际上，这个指数就是图形的维度。”<cite>3Blue1Brown · 5:54</cite></blockquote>
-        </div>
-      </div>
-      <div class="slide-foot"><span>自相似集合的缩放关系</span><span class="accent">03 / 10</span></div>
-    </section>
-
-    <!-- 03 · DERIVATION -->
-    <section class="slide" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">03 · 维数推导</span><span class="pageno">04 / 10</span></div>
+      <div class="slide-head"><span class="kicker">03 · 维数推导</span></div>
       <div class="slide-body derive-body">
         <h2 class="slide-title derive-title reveal d1">从 line / square / cube 到 Sierpinski</h2>
         <div class="derive-row reveal d2">
           <div class="dcard panel">
             <div class="dhead"><b>线段</b><span class="dval">d = 1</span></div>
             <canvas id="dLine"></canvas>
-            <div class="dnote">2 个副本 × (1/2)¹<br><span class="hl">质量 1/2</span></div>
-          </div>
+                      </div>
           <div class="dcard panel">
             <div class="dhead"><b>正方形</b><span class="dval">d = 2</span></div>
             <canvas id="dSquare"></canvas>
-            <div class="dnote">4 个副本 × (1/2)²<br><span class="hl">质量 1/4</span></div>
-          </div>
+                      </div>
           <div class="dcard panel">
             <div class="dhead"><b>立方体</b><span class="dval">d = 3</span></div>
             <canvas id="dCube"></canvas>
-            <div class="dnote">8 个副本 × (1/2)³<br><span class="hl">质量 1/8</span></div>
-          </div>
+                      </div>
           <div class="dcard panel">
             <div class="dhead"><b>谢尔宾斯基</b><span class="dval">d ≈ 1.585</span></div>
             <canvas id="dSierp"></canvas>
-            <div class="dnote">3 个副本 × (1/2)<sup>d</sup><br><span class="hl">质量 1/3</span></div>
-          </div>
+                      </div>
         </div>
         <div class="derive-formula reveal d3">
-          <div class="formula">(1/s)<sup>d</sup> = 1/N　⇒　d = log N / log(1/s)</div>
-          <div class="hint">对 s = 1/2：d = log₂ N。线段 N=2 → d=1；正方形 N=4 → d=2；立方体 N=8 → d=3；Sierpinski N=3 → d = log₂3 ≈ 1.585。<strong>指数不必是整数。</strong></div>
+          <div class="formula">(1/s)<sup>d</sup> = 1/N　⇒　d = ln N / ln s</div>
         </div>
       </div>
-      <div class="slide-foot"><span>质量随缩放的幂律 → 维数</span><span class="accent">04 / 10</span></div>
+      <div class="slide-foot"><span>质量随缩放的幂律 → 维数</span><span class="accent"></span></div>
     </section>
 
-    <!-- 04 · SPECTRUM -->
+    <!-- 03 · SPECTRUM（原第5页；标题改为“如何理解分数维度”） -->
     <section class="slide" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">04 · 1 与 2 之间</span><span class="pageno">05 / 10</span></div>
+      <div class="slide-head"><span class="kicker">04 · 如何理解分数维度</span></div>
       <div class="slide-body spectrum-body">
-        <h2 class="slide-title reveal d1">维度是一条连续谱</h2>
+        <h2 class="slide-title reveal d1">如何理解分数维度</h2>
         <div class="spectrum-line reveal d2">
           <span class="tick" style="left:0%"></span><span class="tick" style="left:20%"></span><span class="tick" style="left:40%"></span><span class="tick" style="left:60%"></span><span class="tick" style="left:80%"></span><span class="tick" style="left:100%"></span>
           <span class="axis-label" style="left:0%">1.0</span><span class="axis-label" style="left:20%">1.2</span><span class="axis-label" style="left:40%">1.4</span><span class="axis-label" style="left:60%">1.6</span><span class="axis-label" style="left:80%">1.8</span><span class="axis-label" style="left:100%">2.0</span>
@@ -152,114 +118,374 @@
             <div class="rcap"><b>d ≈ 1.8</b><span>几乎填满平面</span></div>
           </div>
         </div>
-        <blockquote class="deck-quote reveal d4" style="margin-top:26px">“略糙可能是 1.1 维，较糙可能是 1.5 维，而极糙可以逼近 2.0。”<cite>3Blue1Brown 视频简介 · 技术注记</cite></blockquote>
+        <blockquote class="deck-quote reveal d4" style="margin-top:26px">“略糙可能是 1.1 维，较糙可能是 1.5 维，而极糙可以逼近 2.0。”</blockquote>
       </div>
-      <div class="slide-foot"><span>fBm 曲线：d = 2 − H（示意）</span><span class="accent">05 / 10</span></div>
+      <div class="slide-foot"><span>fBm 曲线：d = 2 − H（示意）</span><span class="accent"></span></div>
     </section>
 
-    <!-- 05 · COASTLINE -->
+    <!-- 04 · COASTLINE（原第6页；删除啰嗦小字与引文） -->
     <section class="slide" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">05 · 海岸线</span><span class="pageno">06 / 10</span></div>
+      <div class="slide-head"><span class="kicker">05 · 海岸线</span></div>
       <div class="slide-body coast-body">
-        <div class="coast-left">
-          <h2 class="slide-title reveal d1" style="font-size:64px">英国海岸线：≈ 1.21 维</h2>
-          <div class="coast-canvas-wrap panel reveal d2"><canvas id="coastCanvas"></canvas></div>
+        <div class="coast-canvas-wrap panel reveal d2"><canvas id="coastCanvas"></canvas></div>
+        <div class="coast-side">
+          <h2 class="slide-title reveal d1" style="font-size:46px">英国海岸线：≈ 1.21 维</h2>
+          <div class="coast-chart-card panel reveal d2">
+            <canvas id="coastLogCanvas"></canvas>
+            <div class="coast-fit"><span>log–log 斜率</span><span class="dval" id="coastFitVal">1.217</span></div>
+          </div>
+          <div class="coast-note reveal d3">把海岸线放大 <b>2 倍</b>，碰到的盒子数约增加到 <b>2<sup>1.21</sup> ≈ 2.31 倍</b>。这就是“约 1.21 维”的实测含义。</div>
+          <div class="coast-note reveal d4" style="font-size:15px;color:var(--faint)">数据：Natural Earth 10m 海岸线 · 大不列颠主岛（3707 点）</div>
           <div class="coast-slider panel reveal d3">
             <label for="coastEps">盒子尺寸 ε = 2<sup>−k</sup></label>
             <input id="coastEps" type="range" min="3" max="8" step="1" value="6">
             <div class="readout"><span>ε = <b id="coastEpsVal">0.0156</b></span><span>N(ε) = <b id="coastNVal">—</b></span></div>
           </div>
         </div>
-        <div class="coast-right">
-          <div class="coast-chart-card panel reveal d2">
-            <canvas id="coastLogCanvas"></canvas>
-            <div class="coast-fit"><span>log–log 斜率</span><span class="dval" id="coastFitVal">1.217</span></div>
-          </div>
-          <div class="coast-note reveal d3">把海岸线放大 <b>2 倍</b>，碰到的盒子数约增加到 <b>2<sup>1.21</sup> ≈ 2.31 倍</b>。这就是“约 1.21 维”的实测含义。</div>
-          <blockquote class="coast-quote reveal d4">“你会发现，海岸线碰到的格子数大约正比于放大倍数的 1.21 次方。”<cite style="display:block;margin-top:8px;font-family:var(--mono);font-style:normal;font-size:13px;color:var(--faint)">3Blue1Brown · 13:18</cite></blockquote>
-          <div class="coast-note reveal d5" style="font-size:15px;color:var(--faint)">数据：Natural Earth 10m 海岸线 · 大不列颠主岛（3707 点）</div>
-        </div>
       </div>
-      <div class="slide-foot"><span>盒计数：N(ε) ∝ ε<sup>−d</sup></span><span class="accent">06 / 10</span></div>
+      <div class="slide-foot"><span>盒计数：N(ε) ∝ ε<sup>−d</sup></span><span class="accent"></span></div>
     </section>
 
-    <!-- 06 · STATISTICAL SELF-SIMILARITY -->
+    <!-- 05 · TWO COASTLINES（新：英国 vs 挪威，轮廓重绘） -->
     <section class="slide" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">06 · 统计自相似</span><span class="pageno">07 / 10</span></div>
-      <div class="slide-body zoom-body">
-        <h2 class="slide-title reveal d1">不是完全相同，而是统计上相似</h2>
-        <div class="zoom-row reveal d2">
-          <div class="zoom-card panel"><canvas id="zoom1"></canvas><div class="zcap"><b>× 1</b><span>全岛</span></div></div>
-          <div class="zoom-card panel"><canvas id="zoom2"></canvas><div class="zcap"><b>× 10</b><span>西海岸</span></div></div>
-          <div class="zoom-card panel"><canvas id="zoom3"></canvas><div class="zcap"><b>× 50</b><span>岬湾细节</span></div></div>
+      <div class="slide-head"><span class="kicker">06 · 两条海岸线</span></div>
+      <div class="slide-body two-coast-body">
+        <h2 class="slide-title reveal d1" style="font-size:64px">不同维数的海岸线：<span class="ice">1.21</span> vs <span class="coral">1.52</span></h2>
+        <div class="two-coast-row reveal d2">
+          <figure class="coast-panel panel">
+            <div class="coast-tag"><b>英国海岸线</b><span>d ≈ 1.21</span></div>
+            <canvas id="coastUK"></canvas>
+          </figure>
+          <figure class="coast-panel panel">
+            <div class="coast-tag coral"><b>挪威海岸线</b><span>d ≈ 1.52</span></div>
+            <canvas id="coastNO"></canvas>
+          </figure>
         </div>
-        <div class="zoom-notes">
-          <p class="slide-lead reveal d3">海岸线<strong>不是</strong>严格自相似：每一段都不与整体完全重合。但它的<strong>粗糙度统计</strong>在多个尺度上保持稳定——这就是“统计自相似”，也是自然界分形共同的特征。</p>
-          <div class="zoom-stats reveal d4">
-            <div class="zstat"><div class="zv">1.52</div><div class="zk">挪威海岸线</div></div>
-            <div class="zstat"><div class="zv">2.0+</div><div class="zk">平静海面</div></div>
-            <div class="zstat"><div class="zv">2.3</div><div class="zk">风暴海面</div></div>
-          </div>
-        </div>
+        <p class="coast-takeaway reveal d3">越曲折粗糙，维度越高</p>
       </div>
-      <div class="slide-foot"><span>统计自相似 · 自然 vs 人造</span><span class="accent">07 / 10</span></div>
+      <div class="slide-foot"><span>轮廓提取自组会素材 · 盒计数风格重绘</span><span class="accent"></span></div>
     </section>
 
-    <!-- 07 · DEFINITION -->
+    <!-- 06 · SEA SURFACE（新：海面维度） -->
     <section class="slide" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">07 · 定义</span><span class="pageno">08 / 10</span></div>
-      <div class="slide-body def-body">
-        <div>
-          <h2 class="slide-title reveal d1">分形的定义</h2>
-          <div class="def-points">
-            <div class="def-point reveal d2"><span class="idx">01</span><div class="txt"><b>非整数维度</b>：分形的维度不是整数，而是某个非整数值——它定量地描述粗糙度。</div></div>
-            <div class="def-point reveal d3"><span class="idx">02</span><div class="txt"><b>尺度不变</b>：即使被放大到无穷大，看上去仍然同样粗糙；应用中要求维度在多个尺度上 <code>大致恒定</code>。</div></div>
-            <div class="def-point reveal d4"><span class="idx">03</span><div class="txt"><b>严格定义</b>：Hausdorff 维数大于拓扑维数；盒计数维数是它常用的可测量近似。</div></div>
-          </div>
-          <blockquote class="deck-quote reveal d5">“朋友，你就已经准备好了解分形的真正定义了。”<cite>3Blue1Brown · 15:04</cite></blockquote>
+      <div class="slide-head"><span class="kicker">07 · 海面</span></div>
+      <div class="slide-body sea-body">
+        <h2 class="slide-title reveal d1" style="font-size:64px">海面的“维度”</h2>
+        <div class="sea-row reveal d2">
+          <figure class="sea-card panel">
+            <img src="assets/sea_calm.jpg" alt="平静海面">
+            <figcaption><b>平静海面</b><span>Dimension ≈ 2.05</span></figcaption>
+          </figure>
+          <figure class="sea-card panel">
+            <img src="assets/sea_storm.jpg" alt="风暴海面">
+            <figcaption><b>风暴海面</b><span>Dimension ≈ 2.3</span></figcaption>
+          </figure>
         </div>
-        <div class="coil-card panel reveal d3">
-          <canvas id="coilCanvas"></canvas>
-          <div class="ccap">同一个螺线圈：远看 1 维、中景 2 维、近看又 1 维。<br>盒维数会随观测尺度变化——所以“分形”要求维度在一段尺度范围内稳定。</div>
-        </div>
+        <p class="sea-takeaway reveal d3">同样是一片海，风浪越大，表面越“糙”，维度越高。</p>
       </div>
-      <div class="slide-foot"><span>Hausdorff dimension &gt; topological dimension</span><span class="accent">08 / 10</span></div>
+      <div class="slide-foot"><span>从曲线到曲面：维度描述粗糙度</span><span class="accent"></span></div>
     </section>
 
-    <!-- 08 · MULTIFRACTAL BRIDGE -->
+    <!-- 07 · COSMIC WEB ZOOM（新：逐级放大引出问题） -->
+    <section class="slide slide-cosmic" aria-hidden="true">
+      <div class="cosmic-stage">
+        <img id="cosmicImg" src="assets/cosmic_web_noscale.jpg?v=1" alt="宇宙大尺度结构模拟">
+        <div class="cosmic-veil"></div>
+      </div>
+    </section>
+
+    <!-- 08 · SECTION TITLE（研究部分） -->
+    <section class="slide slide-section" aria-hidden="true">
+      <img class="section-bg" src="assets/cosmic_web.jpg" alt="">
+      <div class="section-veil"></div>
+      <div class="section-content">
+        <div class="section-kicker reveal d1">GROUP MEETING · 2026 · 12</div>
+        <h2 class="section-title reveal d2">宇宙大尺度结构的<br><em>统计自相似性</em>研究</h2>
+        <div class="section-sub reveal d3">—— 多重分形谱 f(α)</div>
+        <div class="section-byline reveal d4">罗淦 · 国家天文台</div>
+      </div>
+      <div class="slide-foot"><span>VVV void1 · L2 / L3</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 09 · WHY f(α) -->
     <section class="slide" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">08 · 多重分形</span><span class="pageno">09 / 10</span></div>
-      <div class="slide-body mf-body">
-        <div>
-          <h2 class="slide-title reveal d1" style="font-size:66px">一个维度 → 一族维度</h2>
-          <p class="slide-lead reveal d2">盒计数只给出一条斜率 <strong>D₀</strong>。若用 q 加权去统计不同密度的区域，就得到一族 <strong>D_q</strong> 与谱函数 <strong>τ(q)</strong>、<strong>f(α)</strong>。</p>
-          <div class="mf-formulas reveal d3">
-            <div class="formula">D<sub>q</sub> = lim<sub>ε→0</sub> 1/(q−1) · ln Σ p<sub>i</sub><sup>q</sup> / ln ε</div>
-            <div class="formula">τ(q) = (q−1) D<sub>q</sub>　·　f(α) = τ<sup>*</sup>(α)</div>
+      <div class="slide-head"><span class="kicker">10 · 研究动机</span></div>
+      <div class="slide-body why-body">
+        <div class="why-left">
+          <h2 class="slide-title reveal d1" style="font-size:56px">为什么需要 f(α)：<br>传统统计看不见“环境构成”</h2>
+          <div class="blind-list reveal d2">
+            <div class="blind-row">
+              <div class="blind-head"><span class="bname">P(k) / ξ(r)</span></div>
+              <p>两点统计。同一个 P(k) 可以是纤维网，也可以是团块加空洞。</p>
+            </div>
+            <div class="blind-row">
+              <div class="blind-head"><span class="bname">密度 PDF</span></div>
+              <p>只知密度分布，不知怎么连接。</p>
+            </div>
+            <div class="blind-row">
+              <div class="blind-head"><span class="bname">HMF / VSF</span></div>
+              <p>把结构当孤立球形对象，看不见纤维与墙的连接。</p>
+            </div>
           </div>
-          <p class="mf-note reveal d4">q=0 时 D₀ 就是盒计数维数；q&gt;0 强调高密度格点，q&lt;0 强调低密度区域。接下来 L2/L3 的 q 加权格点场，就是把这套 D_q 视角落到 VVV 空洞上。</p>
         </div>
-        <div class="mf-chart-card panel reveal d3"><canvas id="mfCanvas"></canvas></div>
+        <figure class="why-fig reveal d2">
+          <div class="paper-fig">
+            <img src="assets/fig_low_order.png?v=25" alt="同样的低阶统计，不同的几何">
+          </div>
+          <figcaption>同样的低阶统计，不同的几何（示意）<span>same two-point statistics · P(k) 与 ξ(r) 机器精度一致</span></figcaption>
+        </figure>
       </div>
-      <div class="slide-foot"><span>box-counting → multifractal spectrum</span><span class="accent">09 / 10</span></div>
+      <div class="slide-foot"><span>同样的低阶统计 ≠ 同样的几何</span><span class="accent"></span></div>
     </section>
 
-    <!-- 09 · ENTER VISUALIZATION -->
-    <section class="slide slide-cta" aria-hidden="true">
-      <div class="slide-head"><span class="kicker">09 · 进入可视化</span><span class="pageno">10 / 10</span></div>
-      <div class="slide-body">
-        <div class="cta-kicker reveal d1">VVV VOID1 · MULTIFRACTAL FIELD</div>
-        <h2 class="cta-title reveal d2">从海岸线<br>到<em>宇宙网</em></h2>
-        <p class="cta-sub reveal d3">接下来进入本站的 L2 / L3 格点可视化：39.9M 个粒子 → 138,675 个格点；拖动 q，观察 f(α) 选择点与最亮格点的变化。</p>
-        <div class="cta-stats reveal d4">
-          <div><span class="v">138,675</span><span class="k">L3 CELLS</span></div>
-          <div><span class="v">292,504</span><span class="k">L2 CELLS</span></div>
-          <div><span class="v">0.25–1.25</span><span class="k">q RANGE</span></div>
+    <!-- 10 · CORE FORMULAS -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">11 · 方法 · 核心公式</span></div>
+      <div class="slide-body formula-body">
+        <h2 class="slide-title reveal d1" style="font-size:60px">核心公式</h2>
+        <div class="formula-grid reveal d2">
+          <div class="formula-card panel">
+            <div class="fc-label">质量配分函数</div>
+            <img class="fimg zq" src="assets/formulas/zq.png?v=28" alt="Z(q,r) = sum_i [p_i(r)]^q ∝ r^τ(q)">
+            <img class="fimg pi" src="assets/formulas/pi.png?v=28" alt="p_i(r) = m_i / M">
+          </div>
+          <div class="formula-card panel">
+            <div class="fc-label">广义维度谱</div>
+            <img class="fimg dq" src="assets/formulas/dq.png?v=28" alt="D_q = τ(q)/(q−1), q≠1">
+            <img class="fimg d1" src="assets/formulas/d1.png?v=28" alt="D_1 = lim dτ/dq">
+          </div>
+          <div class="formula-card panel">
+            <div class="fc-label">局域标度指数</div>
+            <img class="fimg alpha" src="assets/formulas/alpha.png?v=28" alt="α(q) = dτ/dq">
+          </div>
+          <div class="formula-card panel">
+            <div class="fc-label">多重分形谱 · 勒让德变换</div>
+            <img class="fimg fa" src="assets/formulas/fa.png?v=28" alt="f(α) = qα − τ(q)">
+          </div>
         </div>
-        <button class="cta-button reveal d5" type="button" id="ctaEnter">进入 L2 / L3 格点可视化 <span>→</span></button>
-        <div class="cta-hint reveal d6">Esc 也可以跳过 · 右上角随时“返回介绍” · 首次进入需加载格点数据（L2 约 4.7 MB，请稍候）</div>
       </div>
-      <div class="slide-foot"><span>VVV void1 · 39,919,352 particles</span><span class="accent">10 / 10</span></div>
+      <div class="slide-foot"><span>公式按组会 PPT 原式排版 · STIX</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 11 · LOGIC CHAIN -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">12 · 物理推导链</span></div>
+      <div class="slide-body chain-body">
+        <h2 class="slide-title reveal d1" style="font-size:60px">物理推导链</h2>
+        <div class="chain-row reveal d2">
+          <div class="chain-card panel">
+            <span class="chain-idx">01 · 配分函数</span>
+            <img class="fimg zq" src="assets/formulas/zq.png?v=28" alt="Z(q,r) ∝ r^τ(q)">
+          </div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-card panel">
+            <span class="chain-idx">02 · 局部标度</span>
+            <img class="fimg alpha" src="assets/formulas/alpha.png?v=28" alt="α(q) = dτ/dq">
+          </div>
+          <div class="chain-arrow">→</div>
+          <div class="chain-card panel">
+            <span class="chain-idx">03 · 环境维数</span>
+            <img class="fimg fa" src="assets/formulas/fa.png?v=28" alt="f(α) = qα − τ(q)">
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>配分函数 → 局部标度 → 环境维数</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 12 · q IS THE KNOB -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">13 · q 加权</span></div>
+      <div class="slide-body knob-body">
+        <div class="knob-main">
+          <div class="knob-left">
+            <h2 class="slide-title reveal d1" style="font-size:74px">q 是“旋钮”</h2>
+            <div class="knob-core reveal d2">
+              <img class="fimg zq" src="assets/formulas/zq.png?v=28" alt="Z(q,r) ∝ r^τ(q)">
+              <p class="knob-line">在尺度 r 上分格，p<sub>i</sub> 是质量份额。</p>
+            </div>
+            <ul class="q-list reveal d3">
+              <li><b class="q0">q = 0</b> 支撑</li>
+              <li><b class="q1">q = 1</b> 质量典型</li>
+              <li><b class="q2">q = 2</b> 成对</li>
+              <li><b class="qpos">q &gt; 0</b> 致密</li>
+              <li><b class="qneg">q &lt; 0</b> 稀疏</li>
+            </ul>
+          </div>
+          <div class="knob-right reveal d3">
+            <div class="paper-fig">
+              <img src="assets/fig_q_knob.png?v=25" alt="同一密度场中 q>0 与 q<0 的选择差异">
+            </div>
+          </div>
+        </div>
+        <div class="knob-bottom reveal d4">同一个场，换个 q，就换一类环境。</div>
+      </div>
+      <div class="slide-foot"><span>q 是一族视角，不是新的物理场</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 13 · ALPHA AND f(ALPHA) -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">14 · 局部标度</span></div>
+      <div class="slide-body alpha-body">
+        <div class="alpha-left">
+          <h2 class="slide-title reveal d1" style="font-size:56px">α 是局部增长指数，<br>f(α) 是这类环境的维数</h2>
+          <img class="fimg mr reveal d2" src="assets/formulas/mr.png?v=28" alt="M(<r) ∝ r^α">
+          <ul class="alpha-list reveal d3">
+            <li><b>α = 1</b> 纤维 / 等温球</li>
+            <li><b>α = 2</b> 片 / NFW 内区</li>
+            <li><b>α = 3</b> 均匀填充</li>
+            <li><b>α &gt; 3</b> 空洞边缘</li>
+          </ul>
+        </div>
+        <div class="alpha-right reveal d3">
+          <div class="paper-fig">
+            <img src="assets/fig_ideal_sets.png?v=25" alt="point / line / sheet / volume 的理想单分形集合">
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14 · HOW TO READ f(α) -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">15 · 读谱</span></div>
+      <div class="slide-body read-body">
+        <h2 class="slide-title reveal d1" style="font-size:60px">怎么读 f(α)</h2>
+        <div class="read-row reveal d2">
+          <div class="paper-fig read-fig">
+            <img src="assets/fig_read_falpha.png?v=25" alt="f(α) 曲线与 q=0、q=1 标记">
+          </div>
+          <div class="read-side">
+            <div class="read-point">
+              <span class="rp-k">峰 · q = 0</span>
+              <span class="rp-v">f<sub>max</sub> = D<sub>0</sub></span>
+            </div>
+            <div class="read-point">
+              <span class="rp-k">交点 · q = 1</span>
+              <span class="rp-v">f = α = D<sub>1</sub></span>
+            </div>
+            <div class="read-point">
+              <span class="rp-k">两端</span>
+              <span class="rp-v">α<sub>min</sub> / α<sub>max</sub></span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="slide-foot"><span>峰 · 交点 · 两端</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 15 · SIMULATION PARAMETERS -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">16 · 数据 · 模拟参数</span></div>
+      <div class="slide-body sim-body">
+        <h2 class="slide-title reveal d1" style="font-size:56px">VVV-pilot L2 / L3 模拟参数</h2>
+        <p class="sim-meta reveal d2">zoom-in void1 · Gadget-4 (DM-only) · snapshot 062 (z = 0) · 父盒 500 Mpc/h</p>
+        <p class="sim-cosmo reveal d2">Ω<sub>m</sub> = 0.307,&nbsp; Ω<sub>Λ</sub> = 0.693,&nbsp; h = 0.677,&nbsp; σ<sub>8</sub> = 0.829</p>
+        <div class="sim-panel panel reveal d3">
+          <table class="sim-table">
+            <thead>
+              <tr><th>项目</th><th class="c-l2">L2-pilot</th><th class="c-l3">L3-pilot</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>有效盒长 L<sub>box</sub></td><td class="v">13.61 Mpc/h</td><td class="v">1.40 Mpc/h</td></tr>
+              <tr><td>中心 void 半径</td><td class="v">≈ 6.1 Mpc/h</td><td class="v">≈ 0.58 Mpc/h</td></tr>
+              <tr><td>DM 粒子数</td><td class="v">75,665,919</td><td class="v">39,919,352</td></tr>
+              <tr><td>粒子质量</td><td class="v">7.7×10<sup>4</sup> (92%) + 4.7×10<sup>5</sup> (8%) M<sub>⊙</sub>/h</td><td class="v">120.19 M<sub>⊙</sub>/h</td></tr>
+              <tr><td>引力软化 ε</td><td class="v">≈ 0.08 Mpc/h *</td><td class="v">0.01 Mpc/h（10 kpc/h）</td></tr>
+              <tr><td>平均间距 ⟨ℓ⟩</td><td class="v">0.0322 Mpc/h</td><td class="v">0.00409 Mpc/h</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="sim-note reveal d4">* L2 软化长度按 ε/⟨ℓ⟩ ≈ 2.4（与 L3 一致）推得，为估计值，待原运行目录确认。</p>
+      </div>
+      <div class="slide-foot"><span>VVV-pilot · 同一 void 的两级 zoom-in</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 16 · f(α) OVERVIEW -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">17 · 结果 · 稳健性</span></div>
+      <div class="slide-body results-body">
+        <div class="results-head reveal d1">
+          <h2 class="slide-title" style="font-size:58px">f(α)—α 图像：格点范围 5–15⟨ℓ⟩</h2>
+        </div>
+        <div class="paper-fig results-fig reveal d2">
+          <img src="assets/fig_falpha_overview.png?v=25" alt="L2 / L3 的 f(α) 总览与放大">
+        </div>
+        <p class="results-takeaway reveal d3">L2 与 L3、多个尺度之间曲线高度一致；灰虚线 f = α 为单分形参照。</p>
+      </div>
+      <div class="slide-foot"><span>L2 / L3 · 多尺度</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 17 · f(α) AT l = 5 -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">18 · 结果 · 单尺度</span></div>
+      <div class="slide-body l5-body">
+        <div class="l5-head reveal d1">
+          <h2 class="slide-title" style="font-size:56px">f(α)—α 图像：格点 ℓ = 5⟨ℓ⟩</h2>
+          <div class="l5-stats">
+            <div class="l5-stat"><span class="k">q = 0 · f = D<sub>0</sub></span><span class="v">L2 2.92 · L3 2.90</span></div>
+            <div class="l5-stat"><span class="k">q = 1 · (α, f)</span><span class="v">L2 (2.56, 2.56) · L3 (2.57, 2.57)</span></div>
+          </div>
+        </div>
+        <div class="paper-fig l5-fig reveal d2">
+          <img src="assets/fig_falpha_l5.png?v=25" alt="ℓ=5⟨ℓ⟩ 的 f(α) 图像与 q=0、q=1 放大">
+        </div>
+        <p class="l5-takeaway reveal d3">在 q=0 与 q=1 处，L2 与 L3 的选择点几乎重合——单尺度上的结果同样稳健。</p>
+      </div>
+      <div class="slide-foot"><span>q=0 与 q=1 的锚点</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 18 · ENTER VISUALIZATION · L2 q-min deep field -->
+    <section class="slide slide-qmin" id="slideQmin" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">19 · f(α) 可视化</span></div>
+      <canvas id="qminCanvas" aria-hidden="true"></canvas>
+      <div class="qmin-veil" aria-hidden="true"></div>
+      <div class="qmin-copy">
+        <h2 class="qmin-title reveal d1">f(α) 函数<br><em>可视化理解</em></h2>
+      </div>
+      <button class="qmin-hit" id="ctaEnter" type="button" aria-label="进入 f(α) 三维可视化"></button>
+    </section>
+
+    <!-- 19 · JOINT CONSTRAINTS -->
+    <section class="slide" aria-hidden="true">
+      <div class="slide-head"><span class="kicker">20 · 展望 · 联合约束</span></div>
+      <div class="slide-body joint-body">
+        <h2 class="slide-title reveal d1" style="font-size:70px">联合约束</h2>
+        <div class="joint-grid reveal d2">
+          <div class="joint-card panel">
+            <h3>f(α)</h3>
+            <span class="jk coral">局部标度 / 环境混合</span>
+            <p>用一族维度描述不同密度的环境，补上低阶统计看不见的几何。</p>
+          </div>
+          <div class="joint-card panel">
+            <h3>Minkowski</h3>
+            <span class="jk gold">等密度面的几何 / 拓扑</span>
+            <p>面积、体积与 Euler 示性数，直接刻画等密度面的形态。</p>
+          </div>
+          <div class="joint-card panel">
+            <h3>MST</h3>
+            <span class="jk ice">纤维 / 稀疏区连通性</span>
+            <p>最小生成树给出结构骨架，衡量节点与纤维的连接方式。</p>
+          </div>
+          <div class="joint-card panel">
+            <h3>持续同调</h3>
+            <span class="jk muted">环、空洞、连通分量</span>
+            <p>用拓扑不变量追踪空洞与环的诞生和消亡。</p>
+          </div>
+        </div>
+        <div class="joint-conclusions reveal d3">
+          <p>把 f(α) 作为几何拓扑联合约束的一员，而不是单独的主角。</p>
+          <p>尝试引入几何拓扑工具到大尺度结构分析中。</p>
+        </div>
+      </div>
+      <div class="slide-foot"><span>联合几何约束 · 同一 null 下的相互检验</span><span class="accent"></span></div>
+    </section>
+
+    <!-- 20 · LEVIATHAN SPIRAL FINALE -->
+    <section class="slide slide-leviathan" id="slideLeviathan" aria-hidden="true">
+      <canvas id="levCanvas" aria-hidden="true"></canvas>
+      <div class="lev-glow" aria-hidden="true"></div>
+      <div class="lev-copy">
+        <h2 class="lev-thanks reveal d1">Thanks</h2>
+      </div>
     </section>
 
   </main>
@@ -267,23 +493,28 @@
   <div class="deck-controls" aria-label="幻灯片导航">
     <button type="button" data-dir="-1" aria-label="上一页">←</button>
     <div class="deck-dots" id="deckDots"></div>
-    <span class="deck-counter"><b id="deckNow">01</b> / <span id="deckTotal">10</span></span>
-    <span class="deck-build" title="build v5 · 2026-12-09">v5</span>
+    <span class="deck-counter"><b id="deckNow">01</b> / <span id="deckTotal">21</span></span>
+    <button class="deck-fs" type="button" id="deckFs" title="全屏（F）" aria-label="全屏播放">
+      <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+        <path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/>
+      </svg>
+    </button>
     <button type="button" data-dir="1" aria-label="下一页">→</button>
   </div>
-
-  <button class="deck-skip" type="button" data-skip>跳过介绍，直接进入格点可视化 →</button>
 </div>
 <!-- ===================== /INTRO PRESENTATION OVERLAY ===================== -->
+
+<!-- particle jump veil: covers the deck -> expanded 3D hand-off -->
+<div class="warp-veil" id="warpVeil" aria-hidden="true"></div>
 
 <header>
   <div class="brand">
     <svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-      <circle cx="24" cy="24" r="16.5" stroke="#5E87AD" stroke-width="1"/>
-      <circle cx="24" cy="24" r="10.5" stroke="#2C3E54" stroke-width="1"/>
-      <circle cx="24" cy="24" r="2.2" fill="#8FD0FF"/>
+      <circle cx="24" cy="24" r="16.5" stroke="#3C78B4" stroke-width="1"/>
+      <circle cx="24" cy="24" r="10.5" stroke="#1E3A5F" stroke-width="1"/>
+      <circle cx="24" cy="24" r="2.2" fill="#4A86C0"/>
       <path d="M24 2.5v7.5M24 38v7.5M2.5 24h7.5M38 24h7.5"
-            stroke="#5E87AD" stroke-width="1"/>
+            stroke="#3C78B4" stroke-width="1"/>
     </svg>
     <div class="head-text">
       <div class="kicker" id="kicker">VVV · Cosmic Web Survey — Void L3</div>
@@ -413,7 +644,8 @@
 <script src="vendor/LineSegmentsGeometry.js?v=12"></script>
 <script src="vendor/LineSegments2.js?v=12"></script>
 <script src="data/uk_coastline.js?v=1"></script>
-<script src="intro.js?v=8"></script>
-<script src="app.js?v=14"></script>
+<script src="data/uk_no_coast.js?v=1"></script>
+<script src="intro.js?v=32"></script>
+<script src="app.js?v=32"></script>
 </body>
 </html>
